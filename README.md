@@ -61,3 +61,9 @@ installer (Settings > Updates on the phone, "Check for update" on the watch). Se
 Nothing polls. The phone fetches only when the data is older than 15 minutes (on open, or when the watch asks while
 the app is closed). The watch asks over Bluetooth only when its copy is older than 10 minutes. The watch face wakes only
 at lesson changes (one inexact alarm), never on a timer. Screens repaint once a minute, and only while visible.
+
+## Releases
+
+Download the APKs from the [Releases](https://github.com/veelvoer/smplanner/releases) page: `smplanner-phone-X.apk`
+(`phone-vX`), `smplanner-watch-X.apk` (`watch-vX`) and `smplanner-face-X.apk` (`face-vX`). All are signed with the same
+key, so later versions install over earlier ones. Build your own with your own key and updates from here will not install.
