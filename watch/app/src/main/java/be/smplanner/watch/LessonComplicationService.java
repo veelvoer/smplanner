@@ -80,7 +80,7 @@ public class LessonComplicationService extends ComplicationDataSourceService {
         try {
             long utc = System.currentTimeMillis() / 1000L;
             long local = utc + TimeZone.getDefault().getOffset(utc * 1000L) / 1000L;
-            JSONObject j = new JSONObject(FaceNative.face(readSnapshot(this), local));
+            JSONObject j = new JSONObject(Native.face(readSnapshot(this), local));
             scheduleNext(this, j.optLong("refresh_in", 900));
             JSONObject n = j.optJSONObject("next");
             JSONObject c = j.optJSONObject("now");

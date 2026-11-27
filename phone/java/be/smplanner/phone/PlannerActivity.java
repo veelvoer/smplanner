@@ -35,18 +35,12 @@ import java.net.URL;
 public class PlannerActivity extends NativeActivity {
     // system bars and keyboard, in pixels: top, bottom, left, right, keyboard
     private volatile int[] insets = new int[5];
-    // update: 0 idle, 1 downloading, 2 waiting for the user, 3 failed; progress 0..100
-    private static volatile int updateState = 0;
-    private static volatile int updateProgress = 0;
-    private static volatile String updateError = "";
-
     static void updateFailed(String why) {
-        updateError = why;
-        updateState = 3;
+        Updater.failed(why);
     }
 
     static void updateInstalled() {
-        updateState = 4;
+        Updater.installed();
     }
 
     @Override
@@ -313,73 +307,16 @@ public class PlannerActivity extends NativeActivity {
     }
 
     public int[] updateStatus() {
-        return new int[] { updateState, updateProgress };
+        return new int[] { Updater.state, Updater.progress };
     }
 
     public String updateError() {
-        return updateError;
+        return Updater.error;
     }
 
     /** Download the APK at `url` and hand it to the system installer (it asks the user to confirm). */
     public void installUpdate(String url) {
-        if (updateState == 1) return;
-        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            // the user allows this app to install updates once, then presses Update again
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                } catch (Exception ignored) {
-                }
-            });
-            updateError = "Allow Smart Planner to install updates, then press Update again.";
-            updateState = 3;
-            return;
-        }
-        updateState = 1;
-        updateProgress = 0;
-        updateError = "";
-        new Thread(() -> {
-            try {
-                File apk = new File(getCacheDir(), "update.apk");
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                c.setInstanceFollowRedirects(true);
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", "SmartPlanner");
-                long total = c.getContentLengthLong();
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
-                    byte[] b = new byte[65536];
-                    long got = 0;
-                    int n;
-                    while ((n = in.read(b)) > 0) {
-                        out.write(b, 0, n);
-                        got += n;
-                        if (total > 0) updateProgress = (int) (got * 100 / total);
-                    }
-                }
-                PackageInstaller pi = getPackageManager().getPackageInstaller();
-                PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                p.setAppPackageName(getPackageName());
-                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-                int id = pi.createSession(p);
-                try (PackageInstaller.Session s = pi.openSession(id)) {
-                    try (OutputStream out = s.openWrite("base.apk", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
-                        byte[] b = new byte[65536];
-                        int n;
-                        while ((n = in.read(b)) > 0) out.write(b, 0, n);
-                        s.fsync(out);
-                    }
-                    Intent back = new Intent(this, InstallReceiver.class).setPackage(getPackageName());
-                    int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                    PendingIntent pend = PendingIntent.getBroadcast(this, 7, back, flags);
-                    s.commit(pend.getIntentSender());
-                }
-                updateState = 2; // handed to Android; the installer answers through InstallReceiver
-            } catch (Exception e) {
-                updateError = String.valueOf(e.getMessage());
-                updateState = 3;
-            }
-        }).start();
+        Updater.install(this, url);
     }
 
     /**
@@ -439,8 +376,7 @@ public class PlannerActivity extends NativeActivity {
             if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status != PackageInstaller.STATUS_SUCCESS && status != -999) {
             String m = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            updateError = m == null ? "The update was not installed." : m;
-            updateState = 3;
+            Updater.failed(m == null ? "The update was not installed." : m);
         }
     }
 }

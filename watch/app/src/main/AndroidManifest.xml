@@ -14,6 +14,7 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:extractNativeLibs="false"
+        android:hasCode="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.SmartPlanner">
         <uses-library android:name="com.google.android.wearable" android:required="false" />
@@ -23,9 +24,7 @@
             android:name="be.smplanner.watch.WatchActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|locale|layoutDirection|navigation"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data android:name="android.app.lib_name" android:value="smplanner_watch" />
+            android:theme="@style/Theme.SmartPlanner">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

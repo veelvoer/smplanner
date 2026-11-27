@@ -1,89 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450" clipShape="CIRCLE">
-    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
-    <Metadata key="PREVIEW_TIME" value="10:08:32" />
-    <Scene backgroundColor="#ff000000">
-        <!-- absent teachers: red-tinted pill at the top, impossible to miss -->
-        <PartDraw x="95" y="26" width="260" height="64">
-            <Rectangle x="0" y="0" width="260" height="64" cornerRadius="32">
-                <Fill color="#ff601410" />
-            </Rectangle>
-        </PartDraw>
-        <ComplicationSlot slotId="1" name="ABSENT_TEACHERS" displayName="Absent teachers" x="95" y="26" width="260" height="64" supportedTypes="SHORT_TEXT LONG_TEXT" isCustomizable="TRUE">
-            <DefaultProviderPolicy defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.AbsentComplicationService" primaryProviderType="LONG_TEXT" />
-            <BoundingBox x="0" y="0" width="260" height="64" />
-            <Complication type="LONG_TEXT">
-                <PartText x="16" y="2" width="228" height="60">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#ffffb4ab">
-                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-            </Complication>
-            <Complication type="SHORT_TEXT">
-                <PartText x="16" y="2" width="228" height="60">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#ffffb4ab">
-                            <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-            </Complication>
-        </ComplicationSlot>
-        <!-- the day -->
-        <DigitalClock x="0" y="92" width="450" height="40">
-            <TimeText format="EEE d MMM" x="0" y="0" width="450" height="40" align="CENTER">
-                <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffcac4d0" />
-            </TimeText>
-        </DigitalClock>
-        <!-- the time -->
-        <DigitalClock x="0" y="122" width="450" height="130">
-            <TimeText format="HH:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="450" height="130" align="CENTER">
-                <Font family="SYNC_TO_DEVICE" size="112" weight="BOLD" color="#ffe8def8" />
-            </TimeText>
-        </DigitalClock>
-        <!-- when and what is the next lesson: a pill, as Material 3 Expressive has them -->
-        <PartDraw x="40" y="268" width="370" height="112">
-            <Rectangle x="0" y="0" width="370" height="112" cornerRadius="58">
-                <Fill color="#ff4a4458" />
-            </Rectangle>
-        </PartDraw>
-        <ComplicationSlot slotId="0" name="NEXT_LESSON" displayName="Next lesson" x="40" y="268" width="370" height="112" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE">
-            <DefaultProviderPolicy defaultSystemProvider="NEXT_EVENT" defaultSystemProviderType="LONG_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.LessonComplicationService" primaryProviderType="LONG_TEXT" />
-            <BoundingBox x="0" y="0" width="370" height="112" />
-            <Complication type="LONG_TEXT">
-                <PartText x="24" y="14" width="322" height="52">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="38" weight="BOLD" color="#ffe8def8">
-                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-                <PartText x="24" y="64" width="322" height="38">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffefb8c8">
-                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-            </Complication>
-            <Complication type="SHORT_TEXT">
-                <PartText x="24" y="14" width="322" height="52">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="38" weight="BOLD" color="#ffe8def8">
-                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-                <PartText x="24" y="64" width="322" height="38">
-                    <Text align="CENTER" ellipsis="TRUE">
-                        <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffefb8c8">
-                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
-                        </Font>
-                    </Text>
-                </PartText>
-            </Complication>
-        </ComplicationSlot>
-    </Scene>
-</WatchFace>
+<Metadata key="CLOCK_TYPE" value="DIGITAL" /><Metadata key="PREVIEW_TIME" value="10:08:32" />
+<UserConfigurations>
+<ColorConfiguration id="theme" displayName="cfg_theme" defaultValue="0"><ColorOption id="0" displayName="theme_lilac" colors="#ffd0bcff #ff3a2f5c #ffeaddff" /><ColorOption id="1" displayName="theme_sky" colors="#ff9ecaff #ff1f3a52 #ffd0e4ff" /><ColorOption id="2" displayName="theme_mint" colors="#ff80d8c3 #ff17403a #ffb5f1e1" /><ColorOption id="3" displayName="theme_lime" colors="#ffb6e27d #ff2e3f17 #ffddf6b8" /><ColorOption id="4" displayName="theme_amber" colors="#ffffb86b #ff4a3010 #ffffe0b8" /><ColorOption id="5" displayName="theme_rose" colors="#ffffa8c5 #ff4d2236 #ffffd9e6" /><ColorOption id="6" displayName="theme_coral" colors="#ffff8a80 #ff4e1f1b #ffffd6d2" /><ColorOption id="7" displayName="theme_white" colors="#ffffffff #ff2b2b2b #ffe0e0e0" /></ColorConfiguration>
+<ListConfiguration id="layout" displayName="cfg_layout" defaultValue="stack"><ListOption id="stack" displayName="layout_stack" /><ListOption id="wide" displayName="layout_wide" /><ListOption id="analog" displayName="layout_analog" /><ListOption id="analog_clean" displayName="layout_analog_clean" /></ListConfiguration>
+<ListConfiguration id="pill_style" displayName="cfg_pill" defaultValue="filled"><ListOption id="filled" displayName="pill_filled" /><ListOption id="outline" displayName="pill_outline" /></ListConfiguration>
+<BooleanConfiguration id="date" displayName="cfg_date" defaultValue="TRUE" />
+</UserConfigurations>
+<Scene backgroundColor="#ff000000">
+<BooleanConfiguration id="date"><BooleanOption id="TRUE"><PartText x="0" y="84" width="450" height="34"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" weight="NORMAL" color="[CONFIGURATION.theme.2]"><Template>%s %d %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template></Font></Text></PartText></BooleanOption><BooleanOption id="FALSE"><Group name="nodate" x="0" y="0" width="1" height="1" /></BooleanOption></BooleanConfiguration>
+<ListConfiguration id="layout"><ListOption id="stack"><Group name="stack" x="0" y="0" width="450" height="450"><DigitalClock x="100" y="108" width="250" height="90"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="250" height="90" align="CENTER"><Font family="SYNC_TO_DEVICE" size="92" weight="BOLD" color="[CONFIGURATION.theme.0]"></Font></TimeText></DigitalClock><DigitalClock x="100" y="186" width="250" height="90"><TimeText format="mm" x="0" y="0" width="250" height="90" align="CENTER"><Font family="SYNC_TO_DEVICE" size="92" weight="BOLD" color="#ffffffff"></Font></TimeText></DigitalClock></Group></ListOption><ListOption id="wide"><Group name="wide" x="0" y="0" width="450" height="450"><DigitalClock x="0" y="150" width="450" height="110"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="450" height="110" align="CENTER"><Font family="SYNC_TO_DEVICE" size="98" weight="BOLD" color="#ffffffff"></Font></TimeText></DigitalClock></Group></ListOption><ListOption id="analog"><Group name="analog" x="0" y="0" width="450" height="450"><PartImage x="125" y="84" width="200" height="200"><Image resource="dial" /></PartImage><AnalogClock x="125" y="84" width="200" height="200"><HourHand resource="hand_hour" x="0" y="0" width="200" height="200" tintColor="[CONFIGURATION.theme.2]" /><MinuteHand resource="hand_minute" x="0" y="0" width="200" height="200" tintColor="[CONFIGURATION.theme.0]" /></AnalogClock></Group></ListOption><ListOption id="analog_clean"><Group name="analog_clean" x="0" y="0" width="450" height="450"><AnalogClock x="125" y="84" width="200" height="200"><HourHand resource="hand_hour" x="0" y="0" width="200" height="200" tintColor="[CONFIGURATION.theme.2]" /><MinuteHand resource="hand_minute" x="0" y="0" width="200" height="200" tintColor="[CONFIGURATION.theme.0]" /></AnalogClock></Group></ListOption></ListConfiguration>
+<ComplicationSlot slotId="0" name="NEXT_LESSON" displayName="slot_next_lesson" x="62" y="288" width="326" height="96" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="NEXT_EVENT" defaultSystemProviderType="LONG_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.LessonComplicationService" primaryProviderType="LONG_TEXT" /><BoundingBox x="0" y="0" width="326" height="96" /><Complication type="LONG_TEXT"><Condition><Expressions><Expression name="outline">[CONFIGURATION.pill_style] == "outline"</Expression></Expressions><Compare expression="outline"><PartDraw x="0" y="0" width="326" height="96"><RoundRectangle x="1" y="1" width="324" height="94" cornerRadiusX="48" cornerRadiusY="48"><Stroke color="[CONFIGURATION.theme.0]" thickness="3" cap="ROUND" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Compare><Default><PartDraw x="0" y="0" width="326" height="96"><RoundRectangle x="0" y="0" width="326" height="96" cornerRadiusX="48" cornerRadiusY="48"><Fill color="[CONFIGURATION.theme.1]" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Default></Condition><PartText x="22" y="10" width="282" height="50"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartText x="22" y="58" width="282" height="34"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="26" weight="NORMAL" color="[CONFIGURATION.theme.0]"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText></Complication><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="outline">[CONFIGURATION.pill_style] == "outline"</Expression></Expressions><Compare expression="outline"><PartDraw x="0" y="0" width="326" height="96"><RoundRectangle x="1" y="1" width="324" height="94" cornerRadiusX="48" cornerRadiusY="48"><Stroke color="[CONFIGURATION.theme.0]" thickness="3" cap="ROUND" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Compare><Default><PartDraw x="0" y="0" width="326" height="96"><RoundRectangle x="0" y="0" width="326" height="96" cornerRadiusX="48" cornerRadiusY="48"><Fill color="[CONFIGURATION.theme.1]" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Default></Condition><PartText x="22" y="10" width="282" height="50"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartText x="22" y="58" width="282" height="34"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="26" weight="NORMAL" color="[CONFIGURATION.theme.0]"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText></Complication></ComplicationSlot>
+<ComplicationSlot slotId="1" name="ABSENT_TEACHERS" displayName="slot_absent_teachers" x="115" y="18" width="220" height="58" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.AbsentComplicationService" primaryProviderType="LONG_TEXT" /><BoundingBox x="0" y="0" width="220" height="58" /><Complication type="LONG_TEXT"><Condition><Expressions><Expression name="outline">[CONFIGURATION.pill_style] == "outline"</Expression></Expressions><Compare expression="outline"><PartDraw x="0" y="0" width="220" height="58"><RoundRectangle x="1" y="1" width="218" height="56" cornerRadiusX="29" cornerRadiusY="29"><Stroke color="#ffffb4ab" thickness="3" cap="ROUND" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Compare><Default><PartDraw x="0" y="0" width="220" height="58"><RoundRectangle x="0" y="0" width="220" height="58" cornerRadiusX="29" cornerRadiusY="29"><Fill color="#ff4a1f1b" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Default></Condition><PartText x="14" y="6" width="192" height="46"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="28" weight="BOLD" color="#ffffb4ab"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="outline">[CONFIGURATION.pill_style] == "outline"</Expression></Expressions><Compare expression="outline"><PartDraw x="0" y="0" width="220" height="58"><RoundRectangle x="1" y="1" width="218" height="56" cornerRadiusX="29" cornerRadiusY="29"><Stroke color="#ffffb4ab" thickness="3" cap="ROUND" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Compare><Default><PartDraw x="0" y="0" width="220" height="58"><RoundRectangle x="0" y="0" width="220" height="58" cornerRadiusX="29" cornerRadiusY="29"><Fill color="#ff4a1f1b" /></RoundRectangle><Variant mode="AMBIENT" target="alpha" value="0" /></PartDraw></Default></Condition><PartText x="14" y="6" width="192" height="46"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="28" weight="BOLD" color="#ffffb4ab"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication></ComplicationSlot>
+<ComplicationSlot slotId="2" name="LEFT" displayName="slot_left" x="18" y="168" width="80" height="80" supportedTypes="SHORT_TEXT" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" /><BoundingBox x="0" y="0" width="80" height="80" /><Complication type="SHORT_TEXT"><PartText x="0" y="36" width="80" height="34"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartText x="0" y="68" width="80" height="26"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="20" weight="NORMAL" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText></Complication></ComplicationSlot>
+<ComplicationSlot slotId="3" name="RIGHT" displayName="slot_right" x="352" y="168" width="80" height="80" supportedTypes="SHORT_TEXT" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" /><BoundingBox x="0" y="0" width="80" height="80" /><Complication type="SHORT_TEXT"><PartText x="0" y="36" width="80" height="34"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartText x="0" y="68" width="80" height="26"><Text align="CENTER" ellipsis="TRUE"><Font family="SYNC_TO_DEVICE" size="20" weight="NORMAL" color="[CONFIGURATION.theme.2]"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText></Complication></ComplicationSlot>
+</Scene></WatchFace>

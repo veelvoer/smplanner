@@ -8,5 +8,6 @@ pub mod model;
 pub mod plan;
 pub mod time;
 pub mod update;
+pub mod watchview;
 
 pub use model::{Absence, Lesson, Snapshot};

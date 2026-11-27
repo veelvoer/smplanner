@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/sdk}}"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
 JAR="$(ls -d "$SDK"/platforms/android-* | sort -V | head -1)/android.jar"
-VERSION="${FACE_VERSION:-0.2.0}"
+VERSION="${FACE_VERSION:-0.3.0}"
 CODE="$(echo "$VERSION" | awk -F. '{print $1*10000+$2*100+$3}')"
 OUT="smplanner-face-$VERSION.apk"
 rm -rf build smplanner-face-*.apk* && mkdir build

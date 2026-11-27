@@ -4,7 +4,7 @@
 # (~/.android/debug.keystore by default, or SMPLANNER_KS & co., see build-apk.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${FACE_VERSION:-0.2.0}"
+VERSION="${FACE_VERSION:-0.3.0}"
 FACE_VERSION=$VERSION bash scripts/build-apk.sh
 gh release create "face-v$VERSION" "smplanner-face-$VERSION.apk" \
   --title "Smart Planner watch face $VERSION" \

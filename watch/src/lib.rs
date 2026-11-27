@@ -1,56 +1,87 @@
-//! Smart Planner for Wear OS. The Android glue, the colors and the icons are the phone app's own files (one source of
-//! truth); this crate adds the watch's round screens, the Bluetooth link to the phone and the data the watch face shows.
-#[path = "../../phone/src/platform.rs"]
-pub mod platform;
-#[path = "../../phone/src/theme.rs"]
-pub mod theme;
-#[path = "../../phone/src/ui.rs"]
-pub mod ui;
-#[path = "../../phone/src/icon_metrics.rs"]
-pub mod icon_metrics;
+//! The Rust side of the watch: the screens of the app and the data of the watch face, given to Java through JNI.
+//! The watch app itself draws with Android's native views (smooth scrolling, the rotary bezel, little battery); every
+//! decision (which lesson is next, who is absent, what a screen shows) is made here, in `smplanner-core`.
+use smplanner_core::{plan, update, watchview, Snapshot};
 
-pub mod app;
-pub mod face;
-pub mod input;
-pub mod link;
-pub mod round;
+/// Data for the complications: current and next lesson, absent teachers, and when to look again.
+pub fn face_json(snapshot_json: &str, now_local: i64) -> String {
+    let snap = Snapshot::from_json(snapshot_json);
+    plan::face_json(&snap.lessons, &snap.absences, now_local)
+}
+
+/// One screen of the app as JSON.
+pub fn screen_json(snapshot_json: &str, now_local: i64, page: &str, day: i64, id: i64) -> String {
+    watchview::screen_json(snapshot_json, now_local, page, day, id.max(0) as usize)
+}
+
+/// "version|url" of a newer release in GitHub's releases.atom feed, or "".
+pub fn newer_release(feed: &str, repo: &str, tag_prefix: &str, file_prefix: &str, current: &str) -> String {
+    match update::newest_from_atom(feed, repo, tag_prefix, file_prefix) {
+        Some((v, url)) if update::semver(&v) > update::semver(current) => format!("{v}|{url}"),
+        _ => String::new(),
+    }
+}
 
 #[cfg(target_os = "android")]
-mod android {
-    use eframe::egui;
+mod jni_exports {
+    use jni::{
+        objects::{JClass, JString},
+        sys::{jlong, jstring},
+        JNIEnv,
+    };
 
-    struct Root(crate::app::App, u32);
+    fn get(env: &mut JNIEnv, s: &JString) -> String {
+        env.get_string(s).map(|s| s.into()).unwrap_or_default()
+    }
 
-    impl eframe::App for Root {
-        fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-            // a panic in one frame must not close the app: it is logged and the next frame is drawn
-            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.0.frame(ui))).is_err() {
-                self.1 += 1;
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
-                if self.1 > 20 {
-                    std::process::exit(1);
-                }
-            } else {
-                self.1 = 0;
-            }
-        }
+    fn put(env: &mut JNIEnv, s: String) -> jstring {
+        env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
     }
 
     #[unsafe(no_mangle)]
-    fn android_main(app: android_activity::AndroidApp) {
-        android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info).with_tag("smplanner-watch"));
-        let dir = app.internal_data_path().unwrap_or_else(|| std::path::PathBuf::from("/data/local/tmp"));
-        let log = dir.join("crash.log");
-        std::panic::set_hook(Box::new(move |info| {
-            let text = format!("{info}\n{}\n", std::backtrace::Backtrace::force_capture());
-            log::error!("panic: {text}");
-            let _ = std::fs::write(&log, text);
-        }));
-        crate::platform::init(&app);
-        let options = eframe::NativeOptions { android_app: Some(app), ..Default::default() };
-        let r = eframe::run_native("Smart Planner", options, Box::new(move |cc| Ok(Box::new(Root(crate::app::App::new(&cc.egui_ctx, dir), 0)))));
-        if let Err(e) = r {
-            log::error!("exit: {e}");
-        }
+    pub extern "system" fn Java_be_smplanner_watch_Native_face<'a>(mut env: JNIEnv<'a>, _c: JClass<'a>, snapshot: JString<'a>, now: jlong) -> jstring {
+        let s = get(&mut env, &snapshot);
+        let out = std::panic::catch_unwind(|| super::face_json(&s, now)).unwrap_or_else(|_| "{}".into());
+        put(&mut env, out)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_be_smplanner_watch_Native_screen<'a>(
+        mut env: JNIEnv<'a>,
+        _c: JClass<'a>,
+        snapshot: JString<'a>,
+        now: jlong,
+        page: JString<'a>,
+        day: jlong,
+        id: jlong,
+    ) -> jstring {
+        let (s, p) = (get(&mut env, &snapshot), get(&mut env, &page));
+        let out = std::panic::catch_unwind(|| super::screen_json(&s, now, &p, day, id)).unwrap_or_else(|_| "{\"title\":\"Planner\",\"items\":[]}".into());
+        put(&mut env, out)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_be_smplanner_watch_Native_newer<'a>(
+        mut env: JNIEnv<'a>,
+        _c: JClass<'a>,
+        feed: JString<'a>,
+        repo: JString<'a>,
+        tag: JString<'a>,
+        file: JString<'a>,
+        current: JString<'a>,
+    ) -> jstring {
+        let (f, r, t, fi, c) = (get(&mut env, &feed), get(&mut env, &repo), get(&mut env, &tag), get(&mut env, &file), get(&mut env, &current));
+        let out = std::panic::catch_unwind(|| super::newer_release(&f, &r, &t, &fi, &c)).unwrap_or_default();
+        put(&mut env, out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn empty_snapshot_is_fine() {
+        assert!(super::face_json("{}", 1000).contains("refresh_in"));
+        assert!(super::screen_json("{}", 1000, "home", 0, 0).contains("Planner"));
+        assert_eq!(super::newer_release("", "r", "watch-v", "f", "1.0.0"), "");
     }
 }

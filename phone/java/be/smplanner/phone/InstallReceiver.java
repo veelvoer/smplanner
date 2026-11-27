@@ -18,14 +18,14 @@ public class InstallReceiver extends BroadcastReceiver {
                 try {
                     c.startActivity(confirm);
                 } catch (Exception e) {
-                    PlannerActivity.updateFailed("Android did not open its install screen: " + e.getMessage());
+                    Updater.failed("Android did not open its install screen: " + e.getMessage());
                 }
             }
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
-            PlannerActivity.updateInstalled();
+            Updater.installed();
         } else if (status != -999) {
             String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            PlannerActivity.updateFailed(m == null ? "The update was not installed." : "The update was not installed: " + m);
+            Updater.failed(m == null ? "The update was not installed." : "The update was not installed: " + m);
         }
     }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lilac">Lilac</string>
+    <string name="theme_sky">Sky</string>
+    <string name="theme_mint">Mint</string>
+    <string name="theme_lime">Lime</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_coral">Coral</string>
+    <string name="theme_white">Mono</string>
+    <string name="cfg_theme">Color</string>
+    <string name="cfg_layout">Clock</string>
+    <string name="layout_stack">Stacked</string>
+    <string name="layout_wide">Wide</string>
+    <string name="layout_analog">Analog</string>
+    <string name="layout_analog_clean">Analog, clean</string>
+    <string name="cfg_pill">Pill style</string>
+    <string name="pill_filled">Filled</string>
+    <string name="pill_outline">Outline</string>
+    <string name="cfg_date">Date</string>
+    <string name="slot_next_lesson">Next Lesson</string>
+    <string name="slot_absent_teachers">Absent Teachers</string>
+    <string name="slot_left">Left</string>
+    <string name="slot_right">Right</string>
+</resources>

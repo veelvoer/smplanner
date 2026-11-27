@@ -48,7 +48,7 @@ public class AbsentComplicationService extends ComplicationDataSourceService {
         try {
             long utc = System.currentTimeMillis() / 1000L;
             long local = utc + TimeZone.getDefault().getOffset(utc * 1000L) / 1000L;
-            JSONObject j = new JSONObject(FaceNative.face(LessonComplicationService.readSnapshot(this), local));
+            JSONObject j = new JSONObject(Native.face(LessonComplicationService.readSnapshot(this), local));
             LessonComplicationService.scheduleNext(this, j.optLong("refresh_in", 900));
             JSONObject a = j.optJSONObject("absent");
             int n = a == null ? 0 : a.optInt("count");
