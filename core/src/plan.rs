@@ -28,7 +28,7 @@ pub fn headline(l: &Lesson, now: i64) -> String {
 }
 
 /// JSON for the watch face service: what to show now, and when to look again (local-naive seconds).
-pub fn face_json(lessons: &[Lesson], now: i64) -> String {
+pub fn face_json(lessons: &[Lesson], absences: &[crate::Absence], now: i64) -> String {
     let cur = current(lessons, now);
     let nxt = next(lessons, now);
     let refresh = [cur.map(|l| l.end), nxt.map(|l| l.start)].into_iter().flatten().min().unwrap_or(now + 3600);
@@ -36,7 +36,13 @@ pub fn face_json(lessons: &[Lesson], now: i64) -> String {
         x.map(|x| serde_json::json!({"title": x.title, "time": hhmm(x.start), "end": hhmm(x.end), "room": x.location, "teacher": x.teacher,
             "absent": x.absent, "head": headline(x, now)}))
     };
-    serde_json::json!({"now": l(cur), "next": l(nxt), "refresh_in": (refresh - now).clamp(30, 3600)}).to_string()
+    // absent teachers today, and when the day turns (so the list is right after midnight)
+    let today = crate::absence::on_day(absences, now);
+    let names: Vec<&str> = today.iter().map(|a| a.teacher.as_str()).collect();
+    let midnight = day_start(now) + 86400;
+    let refresh = refresh.min(midnight);
+    serde_json::json!({"now": l(cur), "next": l(nxt), "absent": {"count": names.len(), "names": names},
+        "refresh_in": (refresh - now).clamp(30, 3600)}).to_string()
 }
 
 #[cfg(test)]

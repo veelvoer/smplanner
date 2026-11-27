@@ -3,27 +3,55 @@
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="PREVIEW_TIME" value="10:08:32" />
     <Scene backgroundColor="#ff000000">
+        <!-- absent teachers: red-tinted pill at the top, impossible to miss -->
+        <PartDraw x="95" y="26" width="260" height="64">
+            <Rectangle x="0" y="0" width="260" height="64" cornerRadius="32">
+                <Fill color="#ff601410" />
+            </Rectangle>
+        </PartDraw>
+        <ComplicationSlot slotId="1" name="ABSENT_TEACHERS" displayName="Absent teachers" x="95" y="26" width="260" height="64" supportedTypes="SHORT_TEXT LONG_TEXT" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.AbsentComplicationService" primaryProviderType="LONG_TEXT" />
+            <BoundingBox x="0" y="0" width="260" height="64" />
+            <Complication type="LONG_TEXT">
+                <PartText x="16" y="2" width="228" height="60">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#ffffb4ab">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="16" y="2" width="228" height="60">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#ffffb4ab">
+                            <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
         <!-- the day -->
-        <DigitalClock x="0" y="52" width="450" height="48">
-            <TimeText format="EEE d MMM" x="0" y="0" width="450" height="48" align="CENTER">
-                <Font family="SYNC_TO_DEVICE" size="32" weight="NORMAL" color="#ffcac4d0" />
+        <DigitalClock x="0" y="92" width="450" height="40">
+            <TimeText format="EEE d MMM" x="0" y="0" width="450" height="40" align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffcac4d0" />
             </TimeText>
         </DigitalClock>
         <!-- the time -->
-        <DigitalClock x="0" y="100" width="450" height="140">
-            <TimeText format="HH:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="450" height="140" align="CENTER">
-                <Font family="SYNC_TO_DEVICE" size="124" weight="BOLD" color="#ffe8def8" />
+        <DigitalClock x="0" y="122" width="450" height="130">
+            <TimeText format="HH:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="450" height="130" align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="112" weight="BOLD" color="#ffe8def8" />
             </TimeText>
         </DigitalClock>
         <!-- when and what is the next lesson: a pill, as Material 3 Expressive has them -->
-        <PartDraw x="40" y="262" width="370" height="116">
-            <Rectangle x="0" y="0" width="370" height="116" cornerRadius="58">
+        <PartDraw x="40" y="268" width="370" height="112">
+            <Rectangle x="0" y="0" width="370" height="112" cornerRadius="58">
                 <Fill color="#ff4a4458" />
             </Rectangle>
         </PartDraw>
-        <ComplicationSlot slotId="0" name="NEXT_LESSON" displayName="Next lesson" x="40" y="262" width="370" height="116" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE">
+        <ComplicationSlot slotId="0" name="NEXT_LESSON" displayName="Next lesson" x="40" y="268" width="370" height="112" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE">
             <DefaultProviderPolicy defaultSystemProvider="NEXT_EVENT" defaultSystemProviderType="LONG_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.LessonComplicationService" primaryProviderType="LONG_TEXT" />
-            <BoundingBox x="0" y="0" width="370" height="116" />
+            <BoundingBox x="0" y="0" width="370" height="112" />
             <Complication type="LONG_TEXT">
                 <PartText x="24" y="14" width="322" height="52">
                     <Text align="CENTER" ellipsis="TRUE">

@@ -18,46 +18,73 @@ pub fn local_now() -> i64 {
     utc + platform::tz_offset(utc)
 }
 
-/// Blocking: call from a thread.
-pub fn run(feed_url: &str, absence_url: &str, snapshot_path: &std::path::Path) -> Result<Snapshot, String> {
-    run_with(feed_url, absence_url, snapshot_path, &platform::http_get, &platform::tz_offset, local_now())
+/// Where the school lists absent teachers (the study-week overview). The session comes from the in-app login.
+pub const CAMPUS_URL: &str = "https://campusimpuls.be/it/studieweekoverzicht/";
+pub const COOKIE_FILE: &str = "campus.cookie";
+
+/// The outside world, so the background service (no activity) and the app share one code path.
+pub struct Net<'a> {
+    pub get: &'a dyn Fn(&str) -> Option<String>,
+    pub get_auth: &'a dyn Fn(&str, &str) -> Option<String>,
+    pub off: &'a dyn Fn(i64) -> i64,
 }
 
-/// The same with the network and the time zone supplied (the background service has no activity to ask).
-pub fn run_with(
-    feed_url: &str,
-    absence_url: &str,
-    snapshot_path: &std::path::Path,
-    get: &dyn Fn(&str) -> Option<String>,
-    off: &dyn Fn(i64) -> i64,
-    now: i64,
-) -> Result<Snapshot, String> {
-    let text = get(&normalize(feed_url)).ok_or("Could not download the calendar link. Check the link and the connection.")?;
+/// Blocking: call from a thread.
+pub fn run(feed_url: &str, absence_url: &str, snapshot_path: &std::path::Path) -> Result<Snapshot, String> {
+    let net = Net { get: &platform::http_get, get_auth: &platform::http_get_auth, off: &platform::tz_offset };
+    run_with(feed_url, absence_url, snapshot_path, &net, local_now())
+}
+
+pub fn logged_in(dir: &std::path::Path) -> bool {
+    std::fs::read_to_string(dir.join(COOKIE_FILE)).is_ok_and(|c| !c.trim().is_empty())
+}
+
+pub fn log_out(dir: &std::path::Path) {
+    let _ = std::fs::remove_file(dir.join(COOKIE_FILE));
+}
+
+pub fn run_with(feed_url: &str, absence_url: &str, snapshot_path: &std::path::Path, net: &Net, now: i64) -> Result<Snapshot, String> {
+    let text = (net.get)(&normalize(feed_url)).ok_or("Could not download the calendar link. Check the link and the connection.")?;
     if !text.contains("BEGIN:VCALENDAR") {
         return Err("That link is not a calendar (ICS) feed.".into());
     }
-    let events = ics::parse(&text, off);
+    let events = ics::parse(&text, net.off);
     let mut lessons = ics::lessons(&events);
     if lessons.is_empty() {
         return Err("The calendar has no lessons in it.".into());
     }
     let mut absences = Vec::new();
+    let (mut notice, mut known) = (String::new(), false);
     if !absence_url.trim().is_empty() {
-        let t = get(&normalize(absence_url)).ok_or("Could not download the absence feed.")?;
-        absences = absence::from_feed(&ics::parse(&t, off));
+        let t = (net.get)(&normalize(absence_url)).ok_or("Could not download the absence feed.")?;
+        absences = absence::from_feed(&ics::parse(&t, net.off));
+        known = true;
+    }
+    // the school's own absence page, through the login done in the app
+    let dir = snapshot_path.parent().unwrap_or(std::path::Path::new("."));
+    let cookie = std::fs::read_to_string(dir.join(COOKIE_FILE)).unwrap_or_default();
+    if !cookie.trim().is_empty() {
+        match (net.get_auth)(CAMPUS_URL, cookie.trim()).map(|h| smplanner_core::campus::parse(&h, now.div_euclid(86400))) {
+            Some(Some(list)) => {
+                absences.extend(list);
+                known = true;
+            }
+            Some(None) => notice = "Your Campus Impuls login expired. Log in again to see absent teachers.".into(),
+            None => notice = "Could not reach Campus Impuls, absent teachers may be out of date.".into(),
+        }
     }
     absence::apply(&mut lessons, &absences);
     // lessons whose own text says the teacher is away also count as absences
     for l in lessons.iter().filter(|l| l.absent && !l.teacher.is_empty()) {
         if !absences.iter().any(|a| absence::same_teacher(&a.teacher, &l.teacher) && a.start < l.end && a.end > l.start) {
-            absences.push(smplanner_core::Absence { teacher: l.teacher.clone(), start: l.start, end: l.end, note: l.title.clone() });
+            absences.push(smplanner_core::Absence { teacher: l.teacher.clone(), start: l.start, end: l.end, note: l.title.clone(), periods: vec![] });
         }
     }
     // the watch only needs yesterday onward: a smaller snapshot is a shorter Bluetooth transfer
     let keep_from = now - 86400;
     lessons.retain(|l| l.end >= keep_from);
     absences.retain(|a| a.end >= keep_from);
-    let snap = Snapshot { generated: now, lessons, absences };
+    let snap = Snapshot { generated: now, lessons, absences, notice, absences_known: known };
     let tmp = snapshot_path.with_extension("json.tmp");
     std::fs::write(&tmp, snap.to_json()).and_then(|_| std::fs::rename(&tmp, snapshot_path)).map_err(|e| format!("Could not save: {e}"))?;
     Ok(snap)
@@ -86,11 +113,22 @@ pub extern "system" fn Java_be_smplanner_phone_BridgeService_nativeSync<'a>(
         let s: String = e.get_string(&JString::from(o)).ok()?.into();
         (!s.is_empty()).then_some(s)
     };
+    let get_auth = |url: &str, cookie: &str| -> Option<String> {
+        let mut e = env.borrow_mut();
+        let (ju, jc) = (e.new_string(url).ok()?, e.new_string(cookie).ok()?);
+        let o = e
+            .call_static_method("be/smplanner/phone/PlannerActivity", "fetchAuth", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", &[JValue::Object(&ju), JValue::Object(&jc)])
+            .ok()?
+            .l()
+            .ok()?;
+        let s: String = e.get_string(&JString::from(o)).ok()?.into();
+        (!s.is_empty()).then_some(s)
+    };
     let off = |t: i64| -> i64 {
         let mut e = env.borrow_mut();
         e.call_static_method("be/smplanner/phone/PlannerActivity", "offset", "(J)J", &[JValue::Long(t)]).ok().and_then(|v| v.j().ok()).unwrap_or(0)
     };
     let utc = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_with(&store.s.feed_url, &store.s.absence_url, &store.snapshot_path(), &get, &off, utc + off(utc))));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_with(&store.s.feed_url, &store.s.absence_url, &store.snapshot_path(), &Net { get: &get, get_auth: &get_auth, off: &off }, utc + off(utc))));
     matches!(r, Ok(Ok(_))) as jni::sys::jboolean
 }

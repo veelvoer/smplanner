@@ -244,6 +244,49 @@ public class PlannerActivity extends NativeActivity {
         }
     }
 
+    /** A GET with the school login's cookies. Cookies go only to the host asked first; redirects (to the login page) are followed by hand. */
+    public String httpGetAuth(String url, String cookie) {
+        return fetchAuth(url, cookie);
+    }
+
+    public static String fetchAuth(String url, String cookie) {
+        try {
+            String host = new URL(url).getHost();
+            String cur = url;
+            for (int hop = 0; hop < 4; hop++) {
+                HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(12000);
+                c.setRequestProperty("User-Agent", "SmartPlanner");
+                if (new URL(cur).getHost().equals(host)) c.setRequestProperty("Cookie", cookie);
+                int code = c.getResponseCode();
+                if (code / 100 == 3) {
+                    String loc = c.getHeaderField("Location");
+                    if (loc == null) return "";
+                    cur = new URL(new URL(cur), loc).toString();
+                    continue;
+                }
+                if (code / 100 != 2) return "";
+                try (InputStream in = c.getInputStream()) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] b = new byte[16384];
+                    int n;
+                    while ((n = in.read(b)) > 0 && out.size() < 4 * 1024 * 1024) out.write(b, 0, n);
+                    return out.toString("UTF-8");
+                }
+            }
+        } catch (Exception e) {
+            // fall through
+        }
+        return "";
+    }
+
+    /** Opens the school's login (a web page inside the app) so the absent teachers can be read. */
+    public void campusLogin() {
+        runOnUiThread(() -> startActivity(new Intent(this, LoginActivity.class)));
+    }
+
     public int[] updateStatus() {
         return new int[] { updateState, updateProgress };
     }

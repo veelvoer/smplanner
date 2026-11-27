@@ -91,6 +91,7 @@ public class WatchActivity extends PlannerActivity {
                     }
                     if (!tmp.renameTo(new File(getFilesDir(), "snapshot.json"))) continue;
                     ComplicationDataSourceUpdateRequester.create(this, new ComponentName(this, LessonComplicationService.class)).requestUpdateAll();
+                    ComplicationDataSourceUpdateRequester.create(this, new ComponentName(this, AbsentComplicationService.class)).requestUpdateAll();
                     return true;
                 } catch (Exception e) {
                     btError = d.getName() + ": " + e.getMessage();

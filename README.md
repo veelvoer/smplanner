@@ -19,8 +19,17 @@ A planner for the Galaxy Watch 4 (Wear OS) and its phone. Written in Rust.
 
 ## Absent teachers
 
-Two sources, both optional: lessons whose text says the teacher is away (afwezig, absent, ziek, ...), and a second ICS
-feed with one event per absence (summary like `J. Peeters afwezig`). Paste it under *Absent teachers* in the phone settings.
+Where the school lists them (Campus Impuls "studieweekoverzicht", the page Smartschool schools use), read with your own
+login: *Settings > School login* opens the school's login page inside the app (the password never reaches the app). The
+session is kept in the app's private files and renewed by logging in again when it expires. Rows "Afwezig ... (lesuur 1
+t/m 5)" and substitutions (`A >> B`) are read by the Rust parser in `core/src/campus.rs` (unit tested on the page markup).
+
+Visible everywhere: a red banner under the next lesson on the phone ("2 absent today" with names and periods), the
+Absent tab, an "absent today" block right after the next lesson on the watch, a lesson chip "Absent" when a lesson's
+teacher is away, and a second pill on the watch face. Period *k* of a day means the day's k-th lesson start in your
+calendar.
+
+Optional extras: a second ICS feed (`J. Peeters afwezig`), and lessons whose own text says the teacher is away.
 
 ## Build
 

@@ -29,6 +29,8 @@ struct Update {
 }
 
 pub struct App {
+    dir: PathBuf,
+    campus: bool,
     store: Store,
     snap: Snapshot,
     /// 0 planner, 1 absent teachers, 2 settings
@@ -66,9 +68,11 @@ fn mins_text(m: i64) -> String {
 impl App {
     pub fn new(ctx: &egui::Context, dir: PathBuf) -> Self {
         fonts(ctx);
-        let store = Store::load(dir);
+        let store = Store::load(dir.clone());
         let snap = std::fs::read_to_string(store.snapshot_path()).map(|t| Snapshot::from_json(&t)).unwrap_or_default();
         let mut a = Self {
+            campus: sync::logged_in(&dir),
+            dir,
             feed_in: store.s.feed_url.clone(),
             abs_in: store.s.absence_url.clone(),
             tab: if store.s.feed_url.is_empty() { 2 } else { 0 },
@@ -131,6 +135,12 @@ impl App {
             let i = platform::insets();
             self.insets = [i[0] as f32 / ppp, i[1] as f32 / ppp, i[2] as f32 / ppp, i[3] as f32 / ppp, i[4] as f32 / ppp];
             self.last_platform = Instant::now();
+            // back from the school login: read the absent teachers right away
+            let now_in = sync::logged_in(&self.dir);
+            if now_in && !self.campus && !self.store.s.feed_url.is_empty() {
+                self.sync();
+            }
+            self.campus = now_in;
         }
         if self.last_theme.elapsed() > Duration::from_secs(2) {
             self.refresh_theme();
@@ -341,6 +351,50 @@ impl App {
         });
     }
 
+    /// Who is absent today, right under the next lesson: the thing you look for first.
+    fn absent_banner(&mut self, ui: &mut Ui, now: i64) {
+        let p = pal();
+        let today = absence::on_day(&self.snap.absences, now);
+        let mut login = false;
+        egui::Frame::new().fill(if today.is_empty() { p.card } else { mix(p.card, p.bad, 0.16) }).corner_radius(r(24)).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 3.0;
+            ui.horizontal(|ui| {
+                let (glyph, color) = if today.is_empty() { (ic::CHECK, p.good) } else { (ic::WARNING, p.bad) };
+                ui::icon(ui, glyph, 22.0, color);
+                let title = if !today.is_empty() {
+                    format!("{} absent today", today.len())
+                } else if self.snap.absences_known {
+                    "No teachers absent today".to_string()
+                } else {
+                    "Absent teachers".to_string()
+                };
+                ui.label(RichText::new(title).font(medium(16.0)).color(p.text));
+            });
+            for a in &today {
+                let when = if a.periods.is_empty() { "all day".to_string() } else { smplanner_core::absence::periods_note(&a.periods) };
+                ui.label(RichText::new(format!("{}  ·  {when}", a.teacher)).size(14.5).color(p.text));
+            }
+            if !self.snap.absences_known && !self.campus {
+                ui.label(RichText::new("Log in with your school account to see who is absent.").size(14.0).color(p.muted));
+                ui.add_space(4.0);
+                if tap(&ui::button(ui, Kind::Filled, Some(ic::LOCK), "Log in", 0.0)) {
+                    login = true;
+                }
+            }
+            if !self.snap.notice.is_empty() {
+                ui.label(RichText::new(&self.snap.notice).size(13.5).color(p.bad));
+                ui.add_space(4.0);
+                if tap(&ui::button(ui, Kind::Tonal, Some(ic::LOCK), "Log in again", 0.0)) {
+                    login = true;
+                }
+            }
+        });
+        if login {
+            platform::campus_login();
+        }
+    }
+
     fn planner(&mut self, ui: &mut Ui) {
         let p = pal();
         let now = sync::local_now();
@@ -367,6 +421,8 @@ impl App {
                 ui.add_space(10.0);
             }
             self.hero(ui, now);
+            ui.add_space(10.0);
+            self.absent_banner(ui, now);
             ui.add_space(14.0);
             ui::segmented(ui, &[(ic::CHECK, "Today"), (ic::GRID, "Week")], &mut range);
             ui.add_space(6.0);
@@ -404,40 +460,53 @@ impl App {
     fn absent(&mut self, ui: &mut Ui) {
         let p = pal();
         let now = sync::local_now();
+        let mut login = false;
         ui::top_bar(ui, false, "Absent teachers", None, |_| {});
         ui.add_space(8.0);
         let list = absence::upcoming(&self.snap.absences, now, 14);
-        if list.is_empty() {
-            let text = if self.store.s.absence_url.is_empty() {
-                "None found in your schedule. Add an absence feed in Settings."
-            } else {
-                "Nobody is absent in the next two weeks."
-            };
-            ui::empty_state(ui, ic::CHECK, "All teachers present", text, p.good);
-            return;
-        }
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            let mut last_day = -1;
-            for a in &list {
-                let day = time::day_start(a.start.max(time::day_start(now)));
-                if day != last_day {
-                    last_day = day;
-                    let (_, m, d) = time::civil_from_days(day / 86400);
-                    let name = if day == time::day_start(now) { "Today".to_string() } else { format!("{} {d}/{m}", time::DAYS[time::weekday(day)]) };
-                    ui::section(ui, &name);
+        if !self.snap.notice.is_empty() {
+            ui::card(ui, |ui| {
+                ui.label(RichText::new(&self.snap.notice).size(14.5).color(p.bad));
+                ui.add_space(6.0);
+                if tap(&ui::button(ui, Kind::Tonal, Some(ic::LOCK), "Log in again", 0.0)) {
+                    login = true;
                 }
-                ui::card(ui, |ui| {
-                    let when = if a.end - a.start >= 86400 || a.start % 86400 == 0 {
-                        "All day".to_string()
-                    } else {
-                        format!("{} – {}", time::hhmm(a.start), time::hhmm(a.end))
-                    };
-                    let sub = if a.note.is_empty() { when } else { format!("{when} · {}", a.note) };
-                    ui::row(ui, ic::WARNING, &a.teacher, &sub, |_| {});
+            });
+            ui.add_space(8.0);
+        }
+        if list.is_empty() {
+            if self.snap.absences_known {
+                ui::empty_state(ui, ic::CHECK, "All teachers present", "Nobody is absent this week.", p.good);
+            } else {
+                ui::empty_state(ui, ic::LOCK, "Log in to see absences", "Use your school account. The password stays in the school's own login page.", p.accent);
+                ui.vertical_centered(|ui| {
+                    if tap(&ui::button(ui, Kind::Filled, Some(ic::LOCK), "Log in", 0.0)) {
+                        login = true;
+                    }
                 });
-                ui.add_space(8.0);
             }
-        });
+        } else {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                let mut last_day = -1;
+                for a in &list {
+                    let day = time::day_start(a.start.max(time::day_start(now)));
+                    if day != last_day {
+                        last_day = day;
+                        let (_, m, d) = time::civil_from_days(day / 86400);
+                        let name = if day == time::day_start(now) { "Today".to_string() } else { format!("{} {d}/{m}", time::DAYS[time::weekday(day)]) };
+                        ui::section(ui, &name);
+                    }
+                    ui::card(ui, |ui| {
+                        let sub = if a.periods.is_empty() { "All day".to_string() } else { smplanner_core::absence::periods_note(&a.periods) };
+                        ui::row(ui, ic::WARNING, &a.teacher, &sub, |_| {});
+                    });
+                    ui.add_space(8.0);
+                }
+            });
+        }
+        if login {
+            platform::campus_login();
+        }
     }
 
     // ------------------------------------------------------------------ settings
@@ -449,6 +518,7 @@ impl App {
         ui.add_space(8.0);
         let mut import = false;
         let mut check = false;
+        let mut logout = false;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui::section(ui, "Schedule");
             ui::card(ui, |ui| {
@@ -475,7 +545,20 @@ impl App {
                     ui.label(RichText::new(format!("{} lessons imported", self.snap.lessons.len())).size(14.0).color(p.muted));
                 }
             });
-            ui::section(ui, "Absent teachers (optional)");
+            ui::section(ui, "Absent teachers");
+            ui::card(ui, |ui| {
+                let sub = if self.campus { "Logged in" } else { "Log in with your school account to see who is absent" };
+                ui::row(ui, ic::LOCK, "School login", sub, |ui| {
+                    if self.campus {
+                        if tap(&ui::button(ui, Kind::Tonal, None, "Log out", 0.0)) {
+                            logout = true;
+                        }
+                    } else if tap(&ui::button(ui, Kind::Filled, None, "Log in", 0.0)) {
+                        platform::campus_login();
+                    }
+                });
+            });
+            ui::section(ui, "Absence feed (optional)");
             ui::card(ui, |ui| {
                 ui.label(RichText::new("A second feed with one event per absence, such as \"J. Peeters afwezig\". Lessons that say a teacher is absent are picked up from the schedule on their own.").size(14.0).color(p.muted));
                 ui.add_space(8.0);
@@ -562,6 +645,11 @@ impl App {
             });
             ui.add_space(16.0);
         });
+        if logout {
+            sync::log_out(&self.dir);
+            self.campus = false;
+            self.say("Logged out");
+        }
         if check {
             self.check_update();
         }

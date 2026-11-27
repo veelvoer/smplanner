@@ -31,6 +31,7 @@ pub fn from_feed(events: &[Event]) -> Vec<Absence> {
             start: e.start,
             end: if e.all_day && e.end <= e.start { e.start + 86400 } else { e.end.max(e.start) },
             note: e.description.lines().next().unwrap_or("").trim().to_string(),
+            periods: vec![],
         })
         .filter(|a| !a.teacher.is_empty())
         .collect()
@@ -53,10 +54,44 @@ pub fn same_teacher(a: &str, b: &str) -> bool {
 
 /// Mark lessons whose teacher is absent during the lesson, or whose own text says so.
 pub fn apply(lessons: &mut [Lesson], absences: &[Absence]) {
-    for l in lessons.iter_mut() {
-        l.absent = is_marked(&l.title)
-            || absences.iter().any(|a| a.start < l.end.max(l.start + 1) && a.end > l.start && same_teacher(&a.teacher, &l.teacher));
+    // lesson period k of a day = the k-th distinct start time of that day (what "lesuur 3" means on the school's page)
+    let mut slots: std::collections::HashMap<i64, Vec<i64>> = std::collections::HashMap::new();
+    for l in lessons.iter() {
+        let v = slots.entry(crate::time::day_start(l.start)).or_default();
+        if !v.contains(&l.start) {
+            v.push(l.start);
+        }
     }
+    for v in slots.values_mut() {
+        v.sort();
+    }
+    for l in lessons.iter_mut() {
+        let period = slots.get(&crate::time::day_start(l.start)).and_then(|v| v.iter().position(|s| *s == l.start)).map_or(0, |i| i as u8 + 1);
+        l.absent = is_marked(&l.title)
+            || absences.iter().any(|a| {
+                a.start < l.end.max(l.start + 1)
+                    && a.end > l.start
+                    && same_teacher(&a.teacher, &l.teacher)
+                    && (a.periods.is_empty() || period == 0 || a.periods.contains(&period))
+            });
+    }
+}
+
+pub fn periods_note(p: &[u8]) -> String {
+    match (p.first(), p.last()) {
+        (Some(a), Some(b)) if a == b => format!("period {a}"),
+        (Some(a), Some(b)) if p.len() as u8 == b - a + 1 => format!("periods {a}-{b}"),
+        _ => format!("periods {}", p.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")),
+    }
+}
+
+/// Teachers who are away on the local day starting at `day` (one entry per teacher).
+pub fn on_day(absences: &[Absence], day: i64) -> Vec<&Absence> {
+    let d = crate::time::day_start(day);
+    let mut v: Vec<&Absence> = absences.iter().filter(|a| a.start < d + 86400 && a.end > d).collect();
+    v.sort_by(|a, b| a.teacher.to_lowercase().cmp(&b.teacher.to_lowercase()));
+    v.dedup_by(|a, b| a.teacher.eq_ignore_ascii_case(&b.teacher));
+    v
 }
 
 /// Absences that are still current or upcoming within `days` days after `now`.
@@ -85,7 +120,14 @@ mod apply_tests {
     fn marks_only_overlapping_lessons_of_that_teacher() {
         let mk = |s, e, t: &str| Lesson { start: s, end: e, teacher: t.into(), title: "x".into(), ..Default::default() };
         let mut l = vec![mk(100, 200, "J. Peeters"), mk(300, 400, "J. Peeters"), mk(100, 200, "A. Jansen")];
-        apply(&mut l, &[Absence { teacher: "Peeters".into(), start: 50, end: 250, note: String::new() }]);
+        apply(&mut l, &[Absence { teacher: "Peeters".into(), start: 50, end: 250, ..Default::default() }]);
         assert_eq!([l[0].absent, l[1].absent, l[2].absent], [true, false, false]);
+    }
+    #[test]
+    fn on_day_lists_each_teacher_once() {
+        let ab = |t: &str, s, e| Absence { teacher: t.into(), start: s, end: e, ..Default::default() };
+        let v = vec![ab("B", 0, 86400), ab("a", 0, 86400), ab("A", 0, 86400), ab("C", 86400, 172800)];
+        let names: Vec<&str> = on_day(&v, 100).iter().map(|a| a.teacher.as_str()).collect();
+        assert_eq!(names, vec!["a", "B"]);
     }
 }

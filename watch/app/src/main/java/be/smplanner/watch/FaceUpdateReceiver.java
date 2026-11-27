@@ -12,5 +12,6 @@ public class FaceUpdateReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         ComplicationDataSourceUpdateRequester.create(c, new ComponentName(c, LessonComplicationService.class)).requestUpdateAll();
+        ComplicationDataSourceUpdateRequester.create(c, new ComponentName(c, AbsentComplicationService.class)).requestUpdateAll();
     }
 }

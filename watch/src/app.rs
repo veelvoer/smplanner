@@ -166,6 +166,17 @@ impl App {
             }
             None => push(Cell::Note("No more lessons".into()), Act::None, &mut cells, &mut acts),
         }
+        // absent teachers come second: that is what you look for
+        let gone = absence::on_day(&self.snap.absences, now);
+        push(Cell::Title(if gone.is_empty() { "Absent today".into() } else { format!("{} absent today", gone.len()) }), Act::None, &mut cells, &mut acts);
+        if gone.is_empty() {
+            let note = if self.snap.absences_known { "Everyone is present" } else { "Log in on the phone to see absences" };
+            push(Cell::Note(note.into()), Act::None, &mut cells, &mut acts);
+        }
+        for a in gone {
+            let sub = if a.periods.is_empty() { "all day".to_string() } else { smplanner_core::absence::periods_note(&a.periods) };
+            push(Cell::Row { icon: ic::WARNING, title: a.teacher.clone(), sub, caret: false }, Act::None, &mut cells, &mut acts);
+        }
         push(Cell::Title("Today".into()), Act::None, &mut cells, &mut acts);
         let today = plan::day(lessons, now);
         if today.is_empty() {
@@ -184,15 +195,16 @@ impl App {
             let icon = if l.absent { ic::WARNING } else if l.end <= now { ic::CHECK } else { ic::CLIPBOARD };
             push(Cell::Row { icon, title: l.title.clone(), sub, caret: false }, Act::None, &mut cells, &mut acts);
         }
-        let list = absence::upcoming(&self.snap.absences, now, 3);
-        push(Cell::Title("Absent teachers".into()), Act::None, &mut cells, &mut acts);
-        if list.is_empty() {
-            push(Cell::Note("Everyone is present".into()), Act::None, &mut cells, &mut acts);
+        let later: Vec<_> = absence::upcoming(&self.snap.absences, now, 7).into_iter().filter(|a| a.start >= time::day_start(now) + 86400).collect();
+        if !later.is_empty() {
+            push(Cell::Title("Absent later".into()), Act::None, &mut cells, &mut acts);
         }
-        for a in list {
-            let day = time::day_start(a.start.max(time::day_start(now)));
-            let when = if day == time::day_start(now) { "today".to_string() } else { time::DAYS_SHORT[time::weekday(day)].to_string() };
-            push(Cell::Row { icon: ic::WARNING, title: a.teacher.clone(), sub: when, caret: false }, Act::None, &mut cells, &mut acts);
+        for a in later {
+            let day = time::day_start(a.start);
+            push(Cell::Row { icon: ic::WARNING, title: a.teacher.clone(), sub: time::DAYS_SHORT[time::weekday(day)].to_string(), caret: false }, Act::None, &mut cells, &mut acts);
+        }
+        if !self.snap.notice.is_empty() {
+            push(Cell::Note(self.snap.notice.clone()), Act::None, &mut cells, &mut acts);
         }
         push(Cell::Spacer(6.0), Act::None, &mut cells, &mut acts);
         let busy = self.fetching.is_some();

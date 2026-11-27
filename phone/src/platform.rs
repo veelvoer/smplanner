@@ -122,6 +122,23 @@ mod imp {
         .filter(|s| !s.is_empty())
     }
 
+    /// A GET with the school login's cookies.
+    pub fn http_get_auth(url: &str, cookie: &str) -> Option<String> {
+        call(|env, a| {
+            let (ju, jc) = (env.new_string(url)?, env.new_string(cookie)?);
+            let o = env
+                .call_method(a, "httpGetAuth", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", &[JValue::Object(&ju), JValue::Object(&jc)])?
+                .l()?;
+            string(env, o)
+        })
+        .filter(|s| !s.is_empty())
+    }
+
+    /// Open the in-app login for the school's absence page; true when the login screen was started.
+    pub fn campus_login() {
+        call(|env, a| env.call_method(a, "campusLogin", "()V", &[]).map(|_| ()));
+    }
+
     pub fn install_update(url: &str) {
         void_str("installUpdate", url)
     }
@@ -184,6 +201,10 @@ mod imp {
         let out = std::process::Command::new("curl").args(["-sfL", "--max-time", "10", "-H", "User-Agent: SmartPlanner", url]).output().ok()?;
         out.status.success().then(|| String::from_utf8_lossy(&out.stdout).to_string())
     }
+    pub fn http_get_auth(_: &str, _: &str) -> Option<String> {
+        None
+    }
+    pub fn campus_login() {}
     pub fn install_update(url: &str) {
         open_url(url)
     }

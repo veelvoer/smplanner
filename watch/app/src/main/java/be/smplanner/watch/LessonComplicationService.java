@@ -29,9 +29,9 @@ public class LessonComplicationService extends ComplicationDataSourceService {
         return new PlainComplicationText.Builder(s).build();
     }
 
-    private String snapshot() {
+    static String readSnapshot(android.content.Context c) {
         try {
-            File f = new File(getFilesDir(), "snapshot.json");
+            File f = new File(c.getFilesDir(), "snapshot.json");
             if (!f.exists()) return "{}";
             byte[] b = new byte[(int) f.length()];
             try (FileInputStream in = new FileInputStream(f)) {
@@ -80,7 +80,7 @@ public class LessonComplicationService extends ComplicationDataSourceService {
         try {
             long utc = System.currentTimeMillis() / 1000L;
             long local = utc + TimeZone.getDefault().getOffset(utc * 1000L) / 1000L;
-            JSONObject j = new JSONObject(FaceNative.face(snapshot(), local));
+            JSONObject j = new JSONObject(FaceNative.face(readSnapshot(this), local));
             scheduleNext(this, j.optLong("refresh_in", 900));
             JSONObject n = j.optJSONObject("next");
             JSONObject c = j.optJSONObject("now");

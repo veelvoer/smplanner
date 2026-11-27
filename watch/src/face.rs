@@ -4,7 +4,7 @@ use smplanner_core::{plan, Snapshot};
 
 pub fn json(snapshot_json: &str, now_local: i64) -> String {
     let snap = Snapshot::from_json(snapshot_json);
-    plan::face_json(&snap.lessons, now_local)
+    plan::face_json(&snap.lessons, &snap.absences, now_local)
 }
 
 #[cfg(target_os = "android")]

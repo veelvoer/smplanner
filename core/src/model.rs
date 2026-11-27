@@ -24,6 +24,9 @@ pub struct Absence {
     pub end: i64,
     #[serde(default)]
     pub note: String,
+    /// lesson periods (1-based) the teacher is away; empty = the whole period `start..end`
+    #[serde(default)]
+    pub periods: Vec<u8>,
 }
 
 /// What the phone hands to the watch.
@@ -33,6 +36,12 @@ pub struct Snapshot {
     pub generated: i64,
     pub lessons: Vec<Lesson>,
     pub absences: Vec<Absence>,
+    /// something the user should know (e.g. "Campus Impuls login expired"), empty when all is well
+    #[serde(default)]
+    pub notice: String,
+    /// absences come from Campus Impuls (so "none absent" really means none)
+    #[serde(default)]
+    pub absences_known: bool,
 }
 
 impl Snapshot {
