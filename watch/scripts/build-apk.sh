@@ -10,7 +10,8 @@ export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* | sort -V | ta
 VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
 [ -f "$HOME/.android/debug.keystore" ] || [ -n "${SMPLANNER_KS:-}" ] || { mkdir -p "$HOME/.android"; keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1; }
 rm -rf build/jniLibs smplanner-watch-*.apk
-cargo ndk -t arm64-v8a -o build/jniLibs build --lib --profile "${PROFILE:-release}"
+# the Galaxy Watch 4 runs a 32-bit system (armeabi-v7a); newer watches are 64-bit
+cargo ndk -t arm64-v8a -t armeabi-v7a -o build/jniLibs build --lib --profile "${PROFILE:-release}"
 ./gradlew --no-daemon -q :app:assembleRelease -Dorg.gradle.project.android.sdk.dir="$SDK"
 cp app/build/outputs/apk/release/app-release.apk "smplanner-watch-$VERSION.apk"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"

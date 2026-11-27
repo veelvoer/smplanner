@@ -16,7 +16,7 @@ android {
         targetSdk = 34
         versionCode = maj * 10000 + min * 100 + pat
         versionName = cargoVersion
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     sourceSets.getByName("main") {
         // the phone app's Java (activity, installer) is the watch's too: one source of truth
