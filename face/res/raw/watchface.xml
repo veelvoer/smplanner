@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:08:32" />
+    <Scene backgroundColor="#ff000000">
+        <!-- the day -->
+        <DigitalClock x="0" y="52" width="450" height="48">
+            <TimeText format="EEE d MMM" x="0" y="0" width="450" height="48" align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="32" weight="NORMAL" color="#ffcac4d0" />
+            </TimeText>
+        </DigitalClock>
+        <!-- the time -->
+        <DigitalClock x="0" y="100" width="450" height="140">
+            <TimeText format="HH:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="450" height="140" align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="124" weight="BOLD" color="#ffe8def8" />
+            </TimeText>
+        </DigitalClock>
+        <!-- when and what is the next lesson: a pill, as Material 3 Expressive has them -->
+        <PartDraw x="40" y="262" width="370" height="116">
+            <Rectangle x="0" y="0" width="370" height="116" cornerRadius="58">
+                <Fill color="#ff4a4458" />
+            </Rectangle>
+        </PartDraw>
+        <ComplicationSlot slotId="0" name="NEXT_LESSON" displayName="Next lesson" x="40" y="262" width="370" height="116" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="NEXT_EVENT" defaultSystemProviderType="LONG_TEXT" primaryProvider="be.smplanner.watch/be.smplanner.watch.LessonComplicationService" primaryProviderType="LONG_TEXT" />
+            <BoundingBox x="0" y="0" width="370" height="116" />
+            <Complication type="LONG_TEXT">
+                <PartText x="24" y="14" width="322" height="52">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="38" weight="BOLD" color="#ffe8def8">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="24" y="64" width="322" height="38">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffefb8c8">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="24" y="14" width="322" height="52">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="38" weight="BOLD" color="#ffe8def8">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="24" y="64" width="322" height="38">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="28" weight="NORMAL" color="#ffefb8c8">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>
