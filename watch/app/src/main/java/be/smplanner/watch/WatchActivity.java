@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -110,7 +111,7 @@ public class WatchActivity extends Activity {
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         // a round screen: keep the content clear of the curved top and bottom
-        list.setPadding(dp(22), dp(34), dp(22), dp(58));
+        list.setPadding(dp(24), dp(54), dp(24), dp(86));
         scroller.addView(list, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroller, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -124,6 +125,7 @@ public class WatchActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        scroller.requestFocus();
         loadSnapshot();
         render(false);
         // Bluetooth only when the copy is old: a fresh one costs nothing
@@ -164,14 +166,53 @@ public class WatchActivity extends Activity {
         }
     };
 
-    @Override
-    public void onBackPressed() {
+    private void goBack() {
         if (stack.size() > 1) {
             stack.pop();
             render(true);
         } else {
-            super.onBackPressed();
+            finish();
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        goBack();
+    }
+
+    /** The watch's back button (and Android's back gesture, if the system sends it as a key). */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) goBack();
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private float swipeX, swipeY;
+    private boolean swipeFromEdge;
+
+    /** Swipe right from the left part of the screen = back (the system's swipe-to-dismiss is off, it would close the app). */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                swipeX = e.getX();
+                swipeY = e.getY();
+                swipeFromEdge = e.getX() < getResources().getDisplayMetrics().widthPixels * 0.35f;
+                break;
+            case MotionEvent.ACTION_UP:
+                if (swipeFromEdge && e.getX() - swipeX > dp(70) && Math.abs(e.getY() - swipeY) < dp(60)) {
+                    swipeFromEdge = false;
+                    goBack();
+                    return true;
+                }
+                break;
+            default:
+                break;
+        }
+        return super.dispatchTouchEvent(e);
     }
 
     // ------------------------------------------------------------------ the bezel
@@ -181,22 +222,29 @@ public class WatchActivity extends Activity {
         if (e.getAction() == MotionEvent.ACTION_SCROLL && e.getAxisValue(MotionEvent.AXIS_SCROLL) != 0f) {
             // clockwise (negative axis) moves the content up, a few pixels per click as in the system's lists
             float dy = -e.getAxisValue(MotionEvent.AXIS_SCROLL) * ViewConfiguration.get(this).getScaledVerticalScrollFactor();
-            scroller.rotate(dy, prefs.getBoolean("ticks", true));
+            scroller.ticks = prefs.getBoolean("ticks", true);
+            scroller.rotate(dy);
             return true;
         }
         return super.dispatchGenericMotionEvent(e);
     }
 
-    /** A scroll view the bezel can drive. */
+    /**
+     * A scroll view the bezel can drive. It must hold the focus: Wear OS delivers the rotary input only to the focused
+     * view. Rows near the top and bottom of the round screen shrink and fade, so nothing is cut off by the circle.
+     */
     private static final class RotaryScrollView extends ScrollView {
         private float acc = 0;
+        boolean ticks = true;
 
         RotaryScrollView(Context c) {
             super(c);
             setFocusable(true);
+            setFocusableInTouchMode(true);
+            setDefaultFocusHighlightEnabled(false);
         }
 
-        void rotate(float dy, boolean ticks) {
+        void rotate(float dy) {
             int before = getScrollY();
             scrollBy(0, Math.round(dy));
             if (ticks && getScrollY() != before) {
@@ -205,6 +253,47 @@ public class WatchActivity extends Activity {
                     acc = 0;
                     performHapticFeedback(Build.VERSION.SDK_INT >= 34 ? 18 /* ROTARY_SCROLL_TICK */ : HapticFeedbackConstants.CLOCK_TICK);
                 }
+            }
+        }
+
+        @Override
+        public boolean onGenericMotionEvent(MotionEvent e) {
+            if (e.getAction() == MotionEvent.ACTION_SCROLL && e.getAxisValue(MotionEvent.AXIS_SCROLL) != 0f) {
+                rotate(-e.getAxisValue(MotionEvent.AXIS_SCROLL) * ViewConfiguration.get(getContext()).getScaledVerticalScrollFactor());
+                return true;
+            }
+            return super.onGenericMotionEvent(e);
+        }
+
+        @Override
+        protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+            super.onScrollChanged(l, t, oldl, oldt);
+            fit();
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            fit();
+        }
+
+        /** Scale and fade every row by its distance from the middle of the screen. */
+        void fit() {
+            if (getChildCount() == 0 || getHeight() == 0) return;
+            ViewGroup col = (ViewGroup) getChildAt(0);
+            float half = getHeight() / 2f;
+            for (int i = 0; i < col.getChildCount(); i++) {
+                View v = col.getChildAt(i);
+                float centre = v.getTop() + v.getHeight() / 2f - getScrollY();
+                // 0 in the middle 55%, rising to 1 at the rim
+                float edge = (Math.abs(centre - half) / half - 0.52f) / 0.48f;
+                float k = Math.max(0f, Math.min(1f, edge));
+                float scale = 1f - 0.34f * k * k;
+                v.setPivotX(v.getWidth() / 2f);
+                v.setPivotY(centre < half ? v.getHeight() : 0f);
+                v.setScaleX(scale);
+                v.setScaleY(scale);
+                v.setAlpha(1f - 0.75f * k * k);
             }
         }
     }
@@ -359,7 +448,10 @@ public class WatchActivity extends Activity {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(fill);
         bg.setCornerRadius(dp(radiusDp));
-        box.setBackground(click == null ? bg : new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, null));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(radiusDp));
+        box.setBackground(click == null ? bg : new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, mask));
         box.addView(inner);
         if (click != null) {
             box.setClickable(true);
@@ -510,7 +602,11 @@ public class WatchActivity extends Activity {
             list.animate().alpha(1f).setDuration(140).start();
         }
         final int target = animate ? r.scrollY : keep;
-        scroller.post(() -> scroller.scrollTo(0, target));
+        scroller.post(() -> {
+            scroller.scrollTo(0, target);
+            scroller.requestFocus();
+            scroller.fit();
+        });
     }
 
     private String syncLine(String at) {

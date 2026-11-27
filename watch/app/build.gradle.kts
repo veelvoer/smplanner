@@ -22,6 +22,8 @@ android {
         // the phone app's Java (activity, installer) is the watch's too: one source of truth
         java.srcDirs("../../phone/java", "src/main/java")
         jniLibs.srcDir("../build/jniLibs")
+        // the watch face (Watch Face Format: res/raw/watchface.xml and its strings and pictures) ships inside this app
+        res.srcDirs("src/main/res", "../../face/res")
     }
     // Updates install only over an app signed with the same key: SMPLANNER_KS & co., else the Android debug key
     val ks = System.getenv("SMPLANNER_KS")

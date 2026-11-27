@@ -18,6 +18,10 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.SmartPlanner">
         <uses-library android:name="com.google.android.wearable" android:required="false" />
+        <!-- the Smart Planner watch face: a Watch Face Format face (res/raw/watchface.xml), listed in the face picker -->
+        <property android:name="com.google.wear.watchface.format.version" android:value="1" />
+        <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@drawable/preview" />
+        <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/preview" />
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
 
         <activity
