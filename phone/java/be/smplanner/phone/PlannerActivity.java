@@ -224,22 +224,47 @@ public class PlannerActivity extends NativeActivity {
         return fetch(url);
     }
 
+    private static volatile String lastError = "";
+
+    /** Why the last request failed ("HTTP 403", "UnknownHostException: ..."), for the message the user sees. */
+    public String httpError() {
+        return lastError;
+    }
+
     public static String fetch(String url) {
+        String out = fetchOnce(url);
+        if (out.isEmpty()) {
+            try {
+                Thread.sleep(700);
+            } catch (InterruptedException ignored) {
+            }
+            out = fetchOnce(url); // one more try: a phone just woken up often needs a moment for the network
+        }
+        return out;
+    }
+
+    private static String fetchOnce(String url) {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            c.setRequestProperty("User-Agent", "SmartPlanner");
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(25000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SmartPlanner");
             c.setRequestProperty("Accept", "*/*");
-            if (c.getResponseCode() / 100 != 2) return "";
+            int code = c.getResponseCode();
+            if (code / 100 != 2) {
+                lastError = "HTTP " + code;
+                return "";
+            }
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] b = new byte[16384];
                 int n;
-                while ((n = in.read(b)) > 0 && out.size() < 4 * 1024 * 1024) out.write(b, 0, n);
+                while ((n = in.read(b)) > 0 && out.size() < 8 * 1024 * 1024) out.write(b, 0, n);
+                lastError = "";
                 return out.toString("UTF-8");
             }
         } catch (Exception e) {
+            lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
             return "";
         }
     }

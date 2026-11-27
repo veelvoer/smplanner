@@ -31,6 +31,7 @@ struct Update {
 pub struct App {
     dir: PathBuf,
     campus: bool,
+    go_planner: bool,
     store: Store,
     snap: Snapshot,
     /// 0 planner, 1 absent teachers, 2 settings
@@ -72,6 +73,7 @@ impl App {
         let snap = std::fs::read_to_string(store.snapshot_path()).map(|t| Snapshot::from_json(&t)).unwrap_or_default();
         let mut a = Self {
             campus: sync::logged_in(&dir),
+            go_planner: false,
             dir,
             feed_in: store.s.feed_url.clone(),
             abs_in: store.s.absence_url.clone(),
@@ -190,7 +192,12 @@ impl App {
                         self.store.save();
                         self.snap = snap;
                         self.sync_error = None;
-                        self.say("Schedule updated");
+                        if self.go_planner {
+                            self.go_planner = false;
+                            self.tab = 0;
+                        }
+                        let first = !self.campus;
+                        self.say(if first { "Schedule imported. Now log in with Smartschool to see absent teachers" } else { "Schedule updated" });
                     }
                     Err(e) => self.sync_error = Some(e),
                 }
@@ -291,6 +298,9 @@ impl App {
                 if !sub.is_empty() {
                     ui.label(RichText::new(sub).size(13.5).color(p.muted));
                 }
+                if !l.note.is_empty() {
+                    ui.label(RichText::new(&l.note).size(12.5).color(p.muted));
+                }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if l.cancelled {
@@ -376,7 +386,7 @@ impl App {
                 ui.label(RichText::new(format!("{}  ·  {when}", a.teacher)).size(14.5).color(p.text));
             }
             if !self.snap.absences_known && !self.campus {
-                ui.label(RichText::new("Log in with your school account to see who is absent.").size(14.0).color(p.muted));
+                ui.label(RichText::new("Log in with Smartschool to see who is absent.").size(14.0).color(p.muted));
                 ui.add_space(4.0);
                 if tap(&ui::button(ui, Kind::Filled, Some(ic::LOCK), "Log in", 0.0)) {
                     login = true;
@@ -411,6 +421,11 @@ impl App {
         }
         ui.add_space(8.0);
         if self.snap.lessons.is_empty() {
+            if let Some(e) = &self.sync_error {
+                ui::card(ui, |ui| ui.label(RichText::new(e).size(14.5).color(p.bad)));
+                ui.add_space(10.0);
+            }
+            self.absent_banner(ui, now);
             ui::empty_state(ui, ic::CLIPBOARD, "No schedule yet", "Paste your calendar link in Settings.", p.accent);
             return;
         }
@@ -478,7 +493,7 @@ impl App {
             if self.snap.absences_known {
                 ui::empty_state(ui, ic::CHECK, "All teachers present", "Nobody is absent this week.", p.good);
             } else {
-                ui::empty_state(ui, ic::LOCK, "Log in to see absences", "Use your school account. The password stays in the school's own login page.", p.accent);
+                ui::empty_state(ui, ic::LOCK, "Log in to see absences", "Log in with your Smartschool account. The password stays in Smartschool's own login page.", p.accent);
                 ui.vertical_centered(|ui| {
                     if tap(&ui::button(ui, Kind::Filled, Some(ic::LOCK), "Log in", 0.0)) {
                         login = true;
@@ -545,9 +560,9 @@ impl App {
                     ui.label(RichText::new(format!("{} lessons imported", self.snap.lessons.len())).size(14.0).color(p.muted));
                 }
             });
-            ui::section(ui, "Absent teachers");
+            ui::section(ui, "Absent teachers: Smartschool login");
             ui::card(ui, |ui| {
-                let sub = if self.campus { "Logged in" } else { "Log in with your school account to see who is absent" };
+                let sub = if self.campus { "Logged in" } else { "Log in with Smartschool to see who is absent" };
                 ui::row(ui, ic::LOCK, "School login", sub, |ui| {
                     if self.campus {
                         if tap(&ui::button(ui, Kind::Tonal, None, "Log out", 0.0)) {
@@ -661,8 +676,8 @@ impl App {
                 self.store.s.feed_url = feed;
                 self.store.s.absence_url = self.abs_in.trim().to_string();
                 self.store.save();
+                self.go_planner = true;
                 self.sync();
-                self.tab = 0;
             }
         }
         // keep the optional absence link, even when nothing is imported right now

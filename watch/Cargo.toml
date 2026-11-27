@@ -1,6 +1,6 @@
 [package]
 name = "smplanner-watch"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Smart Planner for Wear OS: next lesson, today and absent teachers on your wrist, plus the data for the watch face"

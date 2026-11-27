@@ -139,6 +139,15 @@ mod imp {
         call(|env, a| env.call_method(a, "campusLogin", "()V", &[]).map(|_| ()));
     }
 
+    /// Why the last `http_get` failed.
+    pub fn http_error() -> String {
+        call(|env, a| {
+            let o = env.call_method(a, "httpError", "()Ljava/lang/String;", &[])?.l()?;
+            string(env, o)
+        })
+        .unwrap_or_default()
+    }
+
     pub fn install_update(url: &str) {
         void_str("installUpdate", url)
     }
@@ -205,6 +214,9 @@ mod imp {
         None
     }
     pub fn campus_login() {}
+    pub fn http_error() -> String {
+        String::new()
+    }
     pub fn install_update(url: &str) {
         open_url(url)
     }

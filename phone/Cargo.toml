@@ -1,6 +1,6 @@
 [package]
 name = "smplanner-phone"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Smart Planner for the phone: import your schedule feed, see the next lesson and absent teachers, feed the watch"

@@ -2490,7 +2490,7 @@ dependencies = [
 
 [[package]]
 name = "smplanner-phone"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "android-activity",
  "android_logger",

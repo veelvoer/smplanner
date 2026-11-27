@@ -27,11 +27,13 @@ pub struct Net<'a> {
     pub get: &'a dyn Fn(&str) -> Option<String>,
     pub get_auth: &'a dyn Fn(&str, &str) -> Option<String>,
     pub off: &'a dyn Fn(i64) -> i64,
+    /// why the last download failed (shown to the user)
+    pub why: &'a dyn Fn() -> String,
 }
 
 /// Blocking: call from a thread.
 pub fn run(feed_url: &str, absence_url: &str, snapshot_path: &std::path::Path) -> Result<Snapshot, String> {
-    let net = Net { get: &platform::http_get, get_auth: &platform::http_get_auth, off: &platform::tz_offset };
+    let net = Net { get: &platform::http_get, get_auth: &platform::http_get_auth, off: &platform::tz_offset, why: &platform::http_error };
     run_with(feed_url, absence_url, snapshot_path, &net, local_now())
 }
 
@@ -44,9 +46,12 @@ pub fn log_out(dir: &std::path::Path) {
 }
 
 pub fn run_with(feed_url: &str, absence_url: &str, snapshot_path: &std::path::Path, net: &Net, now: i64) -> Result<Snapshot, String> {
-    let text = (net.get)(&normalize(feed_url)).ok_or("Could not download the calendar link. Check the link and the connection.")?;
+    let text = (net.get)(&normalize(feed_url)).ok_or_else(|| {
+        let why = (net.why)();
+        format!("Could not download the calendar link{}. Check the link and the connection.", if why.is_empty() { String::new() } else { format!(" ({why})") })
+    })?;
     if !text.contains("BEGIN:VCALENDAR") {
-        return Err("That link is not a calendar (ICS) feed.".into());
+        return Err(format!("That link did not give a calendar (ICS) feed. It starts with: {}", text.chars().take(60).collect::<String>().replace('\n', " ")));
     }
     let events = ics::parse(&text, net.off);
     let mut lessons = ics::lessons(&events);
@@ -129,6 +134,6 @@ pub extern "system" fn Java_be_smplanner_phone_BridgeService_nativeSync<'a>(
         e.call_static_method("be/smplanner/phone/PlannerActivity", "offset", "(J)J", &[JValue::Long(t)]).ok().and_then(|v| v.j().ok()).unwrap_or(0)
     };
     let utc = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_with(&store.s.feed_url, &store.s.absence_url, &store.snapshot_path(), &Net { get: &get, get_auth: &get_auth, off: &off }, utc + off(utc))));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_with(&store.s.feed_url, &store.s.absence_url, &store.snapshot_path(), &Net { get: &get, get_auth: &get_auth, off: &off, why: &|| String::new() }, utc + off(utc))));
     matches!(r, Ok(Ok(_))) as jni::sys::jboolean
 }

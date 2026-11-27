@@ -9,6 +9,9 @@ pub struct Lesson {
     pub location: String,
     #[serde(default)]
     pub teacher: String,
+    /// what the lesson is about (the event's own title) when `title` is the subject
+    #[serde(default)]
+    pub note: String,
     #[serde(default)]
     pub cancelled: bool,
     /// the teacher is marked absent (set by `absence::apply`)

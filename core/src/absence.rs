@@ -37,19 +37,29 @@ pub fn from_feed(events: &[Event]) -> Vec<Absence> {
         .collect()
 }
 
-/// Same person? Case-insensitive; "J. Peeters" matches "Peeters" and "Jan Peeters".
+/// Same person? Case-insensitive; "J. Peeters", "Peeters", "Jan Peeters" and the school page's short "J. P" all match
+/// when the first initial (if both have one) and the last name (or its start, for a short form) agree.
+/// Either side can list several teachers separated by commas.
 pub fn same_teacher(a: &str, b: &str) -> bool {
-    let (a, b) = (a.trim().to_lowercase(), b.trim().to_lowercase());
-    if a.is_empty() || b.is_empty() {
-        return false;
-    }
-    if a == b {
+    a.split(',').any(|x| b.split(',').any(|y| same_one(x, y)))
+}
+
+fn tokens(s: &str) -> Vec<String> {
+    s.to_lowercase().split(|c: char| c.is_whitespace() || c == '.').filter(|t| !t.is_empty()).map(|t| t.to_string()).collect()
+}
+
+fn same_one(a: &str, b: &str) -> bool {
+    let (ta, tb) = (tokens(a), tokens(b));
+    let (Some(la), Some(lb)) = (ta.last(), tb.last()) else { return false };
+    if ta == tb {
         return true;
     }
-    let last = |s: &str| s.split_whitespace().last().unwrap_or("").to_string();
-    let first = |s: &str| s.chars().next().unwrap_or(' ');
-    let (la, lb) = (last(&a), last(&b));
-    la == lb && (a.split_whitespace().count() == 1 || b.split_whitespace().count() == 1 || first(&a) == first(&b))
+    let last_ok = la == lb || (la.len() <= 2 && lb.starts_with(la.as_str())) || (lb.len() <= 2 && la.starts_with(lb.as_str()));
+    if !last_ok {
+        return false;
+    }
+    // a lone surname matches; with first names on both sides the first letters must agree
+    ta.len() == 1 || tb.len() == 1 || ta[0].chars().next() == tb[0].chars().next()
 }
 
 /// Mark lessons whose teacher is absent during the lesson, or whose own text says so.
@@ -110,6 +120,9 @@ mod tests {
         assert_eq!(teacher_name("Absent: Peeters"), "Peeters");
         assert!(same_teacher("J. Peeters", "Jan Peeters"));
         assert!(!same_teacher("K. Peeters", "Jan Peeters"));
+        assert!(same_teacher("T. D", "Tine Dedecker"));
+        assert!(same_teacher("Tine Dedecker, Els Jansen", "E. Jansen"));
+        assert!(!same_teacher("T. D", "Els Dedecker"));
     }
 }
 

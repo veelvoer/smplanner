@@ -131,7 +131,7 @@ pub fn teacher_of(e: &Event) -> String {
         let l = line.trim();
         if let Some((k, v)) = l.split_once(':') {
             let k = k.trim().to_lowercase();
-            if ["teacher", "leerkracht", "docent", "lesgever", "leraar", "prof", "enseignant"].contains(&k.as_str()) {
+            if ["teacher", "teachers", "leerkracht", "leerkrachten", "docent", "docenten", "lesgever", "leraar", "organisator", "organisatoren", "prof", "enseignant"].contains(&k.as_str()) {
                 return v.trim().to_string();
             }
         }
@@ -139,19 +139,43 @@ pub fn teacher_of(e: &Event) -> String {
     e.organizer.clone()
 }
 
-/// Timed events become lessons (all-day events are not lessons), sorted by start.
+/// A value after a "Key:" line in the description ("Vakken: Wiskunde").
+pub fn field_of(e: &Event, keys: &[&str]) -> String {
+    for line in e.description.lines() {
+        if let Some((k, v)) = line.trim().split_once(':') {
+            if keys.contains(&k.trim().to_lowercase().as_str()) {
+                return v.trim().to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+/// Smartschool plans free slots as "Leeg moment (nog in te plannen)": not a lesson.
+fn is_free_slot(summary: &str) -> bool {
+    summary.to_lowercase().contains("leeg moment")
+}
+
+/// Timed events with a duration become lessons (all-day events, deadlines without length and free slots are not),
+/// sorted by start. The title is the subject ("Vakken: Wiskunde") when the description has it; the event's own title
+/// (what the lesson is about) goes to `note`.
 pub fn lessons(events: &[Event]) -> Vec<Lesson> {
     let mut v: Vec<Lesson> = events
         .iter()
-        .filter(|e| !e.all_day)
-        .map(|e| Lesson {
-            start: e.start,
-            end: e.end,
-            title: e.summary.clone(),
-            location: e.location.clone(),
-            teacher: teacher_of(e),
-            cancelled: e.cancelled,
-            absent: false,
+        .filter(|e| !e.all_day && e.end > e.start && !is_free_slot(&e.summary))
+        .map(|e| {
+            let subject = field_of(e, &["vakken", "vak", "subject", "subjects"]);
+            let (title, note) = if subject.is_empty() || subject.eq_ignore_ascii_case(&e.summary) { (e.summary.clone(), String::new()) } else { (subject, e.summary.clone()) };
+            Lesson {
+                start: e.start,
+                end: e.end,
+                title,
+                note,
+                location: e.location.clone(),
+                teacher: teacher_of(e),
+                cancelled: e.cancelled,
+                absent: false,
+            }
         })
         .collect();
     v.sort_by_key(|l| (l.start, l.end));
@@ -189,5 +213,12 @@ mod more_tests {
     #[test]
     fn bad_input_does_not_panic() {
         assert!(parse("garbage\nDTSTART:zz\nEND:VEVENT", &|_| 0).is_empty());
+    }
+    #[test]
+    fn smartschool_feed_shapes() {
+        let t = "BEGIN:VEVENT\nDTSTART:20261127T124000Z\nDTEND:20261127T133000Z\nSUMMARY:Oefeningen tekentabel\nLOCATION:Swet\nDESCRIPTION:Leerkrachten: Tine Dedecker\\nKlassen en/of leerlingen: 5BTC\\nVakken: Wiskunde\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20261203T143000Z\nDTEND:20261203T152000Z\nSUMMARY:Leeg moment (nog in te plannen)\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20261203T143000Z\nDTEND:20261203T143000Z\nSUMMARY:Toets: x\nEND:VEVENT\n";
+        let l = lessons(&parse(t, &|_| 3600));
+        assert_eq!(l.len(), 1);
+        assert_eq!((l[0].title.as_str(), l[0].note.as_str(), l[0].teacher.as_str()), ("Wiskunde", "Oefeningen tekentabel", "Tine Dedecker"));
     }
 }
