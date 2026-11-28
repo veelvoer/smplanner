@@ -24,22 +24,24 @@ public class AbsentComplicationService extends ComplicationDataSourceService {
         return new PlainComplicationText.Builder(s).build();
     }
 
-    static ComplicationData build(ComplicationType type, int count, String names) {
+    static ComplicationData build(android.content.Context ctx, ComplicationType type, int count, String names) {
         String desc = count == 0 ? "No teachers absent today" : count + " teachers absent today: " + names;
         if (type == ComplicationType.LONG_TEXT) {
             LongTextComplicationData.Builder b = new LongTextComplicationData.Builder(t(count == 0 ? "None absent" : count + " absent"), t(desc));
             if (count > 0) b.setTitle(t(names));
+            b.setTapAction(LessonComplicationService.openApp(ctx));
             return b.build();
         }
         ShortTextComplicationData.Builder b = new ShortTextComplicationData.Builder(t(String.valueOf(count)), t(desc));
         b.setTitle(t("absent"));
+        b.setTapAction(LessonComplicationService.openApp(ctx));
         return b.build();
     }
 
     @Nullable
     @Override
     public ComplicationData getPreviewData(@NonNull ComplicationType type) {
-        return build(type, 2, "J. Peeters, E. Jansen");
+        return build(this, type, 2, "J. Peeters, E. Jansen");
     }
 
     @Override
@@ -58,9 +60,9 @@ public class AbsentComplicationService extends ComplicationDataSourceService {
                 if (i > 0) sb.append(", ");
                 sb.append(names.optString(i));
             }
-            data = build(request.getComplicationType(), n, sb.toString());
+            data = build(this, request.getComplicationType(), n, sb.toString());
         } catch (Throwable e) {
-            data = build(request.getComplicationType(), 0, "");
+            data = build(this, request.getComplicationType(), 0, "");
         }
         try {
             listener.onComplicationData(data);

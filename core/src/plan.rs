@@ -42,7 +42,7 @@ pub fn face_json(lessons: &[Lesson], absences: &[crate::Absence], now: i64) -> S
     let midnight = day_start(now) + 86400;
     let refresh = refresh.min(midnight);
     serde_json::json!({"now": l(cur), "next": l(nxt), "absent": {"count": names.len(), "names": names},
-        "refresh_in": (refresh - now).clamp(30, 3600)}).to_string()
+        "refresh_in": (refresh - now).clamp(5, 3600)}).to_string()
 }
 
 #[cfg(test)]

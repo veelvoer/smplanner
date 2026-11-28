@@ -48,30 +48,47 @@ public class LessonComplicationService extends ComplicationDataSourceService {
         }
     }
 
-    static ComplicationData build(ComplicationType type, String time, String title, String sub, String desc) {
+    static ComplicationData build(Context ctx, ComplicationType type, String time, String title, String sub, String desc) {
         if (type == ComplicationType.LONG_TEXT) {
             LongTextComplicationData.Builder b = new LongTextComplicationData.Builder(t(title), t(desc));
             if (!time.isEmpty()) b.setTitle(t(sub.isEmpty() ? time : time + " · " + sub));
+            b.setTapAction(openApp(ctx));
             return b.build();
         }
         // SHORT_TEXT: the time is the text, the first letters of the lesson the title
         ShortTextComplicationData.Builder b = new ShortTextComplicationData.Builder(t(time.isEmpty() ? "--" : time), t(desc));
         b.setTitle(t(title));
+        b.setTapAction(openApp(ctx));
         return b.build();
     }
 
-    /** One inexact alarm for the next lesson change: no polling, no exact-alarm permission. */
+    /**
+     * One exact alarm for the moment the lesson changes (a lesson ends or the next one starts): the face switches on
+     * the minute, not "some time later". Nothing runs in between, so it costs no battery.
+     */
     static void scheduleNext(Context c, long inSeconds) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, FaceUpdateReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        am.set(AlarmManager.RTC, System.currentTimeMillis() + Math.max(30, inSeconds) * 1000L, pi);
+        long at = System.currentTimeMillis() + Math.max(5, inSeconds) * 1000L + 500L;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.set(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (SecurityException e) {
+            am.set(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+    }
+
+    /** Tapping a complication opens the app. */
+    static PendingIntent openApp(Context c) {
+        Intent i = new Intent(c, WatchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, 2, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     @Nullable
     @Override
     public ComplicationData getPreviewData(@NonNull ComplicationType type) {
-        return build(type, "08:50", "Maths", "B204", "Next lesson: Maths at 08:50");
+        return build(this, type, "08:50", "Maths", "B204", "Next lesson: Maths at 08:50");
     }
 
     @Override
@@ -82,20 +99,22 @@ public class LessonComplicationService extends ComplicationDataSourceService {
             long local = utc + TimeZone.getDefault().getOffset(utc * 1000L) / 1000L;
             JSONObject j = new JSONObject(Native.face(readSnapshot(this), local));
             scheduleNext(this, j.optLong("refresh_in", 900));
-            JSONObject n = j.optJSONObject("next");
-            JSONObject c = j.optJSONObject("now");
-            if (c != null && n == null) n = c;
+            JSONObject cur = j.optJSONObject("now");
+            JSONObject nxt = j.optJSONObject("next");
+            // a lesson that is running is shown until it ends, then the next one: the face follows the day
+            JSONObject n = cur != null ? cur : nxt;
             if (n == null) {
-                data = build(request.getComplicationType(), "", "No lessons", "", "No more lessons");
+                data = build(this, request.getComplicationType(), "", "No lessons", "", "No more lessons");
             } else {
                 String title = n.optString("title");
                 String sub = n.optString("room");
                 if (n.optBoolean("absent")) sub = sub.isEmpty() ? "absent" : sub + " · absent";
-                String time = n.optString("time");
-                data = build(request.getComplicationType(), time, title, sub, "Next lesson: " + title + " at " + time);
+                String time = cur != null ? "→ " + n.optString("end") : n.optString("time");
+                String desc = cur != null ? "Now: " + title + " until " + n.optString("end") : "Next lesson: " + title + " at " + n.optString("time");
+                data = build(this, request.getComplicationType(), time, title, sub, desc);
             }
         } catch (Throwable e) {
-            data = build(request.getComplicationType(), "", "Planner", "", "Smart Planner");
+            data = build(this, request.getComplicationType(), "", "Planner", "", "Smart Planner");
         }
         try {
             listener.onComplicationData(data);
