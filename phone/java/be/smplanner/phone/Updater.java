@@ -68,27 +68,58 @@ public final class Updater {
                         if (total > 0) progress = (int) (got * 100 / total);
                     }
                 }
-                PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
-                PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                p.setAppPackageName(ctx.getPackageName());
-                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-                int id = pi.createSession(p);
-                try (PackageInstaller.Session s = pi.openSession(id)) {
-                    try (OutputStream out = s.openWrite("base.apk", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
-                        byte[] b = new byte[65536];
-                        int n;
-                        while ((n = in.read(b)) > 0) out.write(b, 0, n);
-                        s.fsync(out);
-                    }
-                    Intent back = new Intent(ctx, InstallReceiver.class).setPackage(ctx.getPackageName());
-                    int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                    s.commit(PendingIntent.getBroadcast(ctx, 7, back, flags).getIntentSender());
-                }
+                commit(ctx, apk, ctx.getPackageName());
                 state = 2; // handed to Android; the installer answers through InstallReceiver
             } catch (Exception e) {
                 error = String.valueOf(e.getMessage());
                 state = 3;
             }
         }).start();
+    }
+
+    /**
+     * Hand an APK file to Android's installer (it asks the user once). `pkg` is the package the file installs: this app
+     * itself for an update, or another package, such as the bundled watch face.
+     */
+    public static void installFile(final Context ctx, final File apk, final String pkg) {
+        if (state == 1) return;
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            try {
+                ctx.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored) {
+            }
+            error = "Allow Smart Planner to install, then try again.";
+            state = 3;
+            return;
+        }
+        error = "";
+        new Thread(() -> {
+            try {
+                commit(ctx, apk, pkg);
+                state = 2;
+            } catch (Exception e) {
+                error = String.valueOf(e.getMessage());
+                state = 3;
+            }
+        }).start();
+    }
+
+    private static void commit(Context ctx, File apk, String pkg) throws Exception {
+        PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        p.setAppPackageName(pkg);
+        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        int id = pi.createSession(p);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (OutputStream out = s.openWrite("base.apk", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                s.fsync(out);
+            }
+            Intent back = new Intent(ctx, InstallReceiver.class).setPackage(ctx.getPackageName());
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            s.commit(PendingIntent.getBroadcast(ctx, 7, back, flags).getIntentSender());
+        }
     }
 }

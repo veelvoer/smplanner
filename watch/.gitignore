@@ -4,3 +4,4 @@ build/
 local.properties
 target/
 app/build/
+app/src/main/assets/face.apk

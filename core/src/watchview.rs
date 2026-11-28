@@ -61,7 +61,15 @@ fn hero(snap: &Snapshot, i: usize, now: i64, live: bool) -> Value {
     if !l.location.is_empty() {
         sub = format!("{sub} · {}", l.location);
     }
-    json!({"label": if live { "NOW" } else { "NEXT LESSON" }, "title": l.title, "time": hhmm(l.start), "sub": sub,
+    // the ring around the card: how far the lesson is, or how close it is (the last hour before it starts)
+    let progress = if live {
+        ((now - l.start) as f64 / (l.end - l.start).max(1) as f64).clamp(0.0, 1.0)
+    } else if day_start(l.start) == day_start(now) {
+        1.0 - ((l.start - now) as f64 / 3600.0).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    json!({"label": if live { "NOW" } else { "NEXT LESSON" }, "title": l.title, "time": hhmm(l.start), "sub": sub, "progress": progress,
         "chip": if l.absent { "Teacher absent" } else { "" }, "tone": if l.absent { "bad" } else { "accent" }, "go": {"page": "detail", "id": i}})
 }
 
