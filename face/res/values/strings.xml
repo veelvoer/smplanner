@@ -22,4 +22,5 @@
     <string name="slot_absent_teachers">Absent Teachers</string>
     <string name="slot_left">Left</string>
     <string name="slot_right">Right</string>
+    <string name="face_name">Smart Planner</string>
 </resources>

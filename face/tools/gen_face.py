@@ -47,8 +47,8 @@ def long_inner(w, h, text_color, sub_color, fill, stroke):
             + text_part(22, 58, w - 44, 34, 26, sub_color, "[COMPLICATION.TITLE]", "NORMAL"))
 
 def short_inner(size, color):
-    return (text_part(0, size // 2 - 4, size, 34, 30, color, "[COMPLICATION.TEXT]")
-            + text_part(0, size // 2 + 28, size, 26, 20, color, "[COMPLICATION.TITLE]", "NORMAL"))
+    return (text_part(0, 10, size, 34, 30, color, "[COMPLICATION.TEXT]")
+            + text_part(0, 44, size, 26, 20, color, "[COMPLICATION.TITLE]", "NORMAL"))
 
 def build():
     L = []
@@ -149,6 +149,7 @@ if __name__ == "__main__":
     os.makedirs("res/drawable-nodpi", exist_ok=True)
     xml = build()
     open("res/raw/watchface.xml", "w").write(xml)
+    strings["face_name"] = "Smart Planner"
     res = "".join(f'    <string name="{k}">{v}</string>\n' for k, v in strings.items())
     os.makedirs("res/values", exist_ok=True)
     open("res/values/strings.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n' + res + "</resources>\n")

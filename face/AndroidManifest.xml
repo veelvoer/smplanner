@@ -2,9 +2,9 @@
 <!-- A Watch Face Format watch face: no code, only watchface.xml. The next lesson comes from the Smart Planner watch app. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="be.smplanner.face">
     <uses-feature android:name="android.hardware.type.watch" />
-    <application android:label="Smart Planner" android:hasCode="false">
-        <property android:name="com.google.wear.watchface.format.version" android:value="1" />
-        <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@drawable/preview" />
-        <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/preview" />
+    <application android:label="@string/face_name" android:hasCode="false" android:extractNativeLibs="false">
+        <!-- a face needs no phone app: without this Wear OS may hide it from the picker -->
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+        <property android:name="com.google.wear.watchface.format.version" android:value="2" />
     </application>
 </manifest>

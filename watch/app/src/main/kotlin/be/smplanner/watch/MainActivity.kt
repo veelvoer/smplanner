@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -216,15 +217,15 @@ private class RoundScope(private val lazy: LazyListScope, private val state: Laz
     /** One row as tall as the screen: the round card of the next lesson. */
     fun full(key: Any, content: @Composable () -> Unit) {
         n++
-        lazy.item(key = key) { Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) { content() } }
+        lazy.item(key = key) { Box(Modifier.fillParentMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) { content() } }
     }
 }
 
 @Composable
-private fun RoundList(state: LazyListState, content: RoundScope.() -> Unit) {
+private fun RoundList(state: LazyListState, top: Int = 34, content: RoundScope.() -> Unit) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().bezel(state), state = state, contentPadding = PaddingValues(top = 34.dp, bottom = 56.dp),
+            Modifier.fillMaxSize().bezel(state), state = state, contentPadding = PaddingValues(top = top.dp, bottom = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) { RoundScope(this, state).content() }
         ScrollArc(state)
@@ -319,7 +320,7 @@ private fun Page(route: Route, env: Env, ls: LazyListState) {
     val s = remember(route, env.snapshot, env.now / 60) { Data.screen(env.snapshot, env.now, Go(route.page, route.day, route.id)) }
     val home = route.page == "home"
     val faceNeeds by produceState(Face.needsInstall(c), Visible.resumes, be.smplanner.phone.Updater.state) { value = Face.needsInstall(c) }
-    RoundList(ls) {
+    RoundList(ls, top = if (home) 0 else 34) {
         if (home) {
             full("hero") { Hero(s, env) }
         } else {
@@ -350,7 +351,7 @@ private fun ItemView(it: Item, env: Env) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Label(it.title, if (it.kind == "card") 16 else 15, if (bad) Look.Bad else if (it.tone == "muted") Look.Muted else Look.Ink, FontWeight.Bold, 2, align = TextAlign.Start)
-                    if (it.sub.isNotEmpty()) Label(it.sub, 12, if (bad) Look.Bad.copy(alpha = 0.8f) else Look.Muted, lines = 2, align = TextAlign.Start)
+                    if (it.sub.isNotEmpty()) Label(it.sub, 12, if (bad) Look.Bad.copy(alpha = 0.8f) else Look.Muted, align = TextAlign.Start)
                     if (it.chip.isNotEmpty()) Chip(it.chip)
                 }
                 if (it.kind == "card" && it.go != null) Label("›", 22, if (bad) Look.Bad else Look.accent, FontWeight.Bold)

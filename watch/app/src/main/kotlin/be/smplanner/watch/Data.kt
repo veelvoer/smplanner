@@ -96,7 +96,7 @@ object Link {
                     // not the phone with the planner: the next paired device
                 } finally { runCatching { s.close() } }
             }
-            error = "Open Smart Planner on the phone and switch Watch on"
+            error = "Switch Watch on in the phone app"
         } catch (e: SecurityException) { error = "Allow Bluetooth for this app" }
         return false
     }
