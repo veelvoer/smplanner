@@ -634,7 +634,15 @@ impl App {
                     match state {
                         1 => format!("Downloading {v}… {prog}%"),
                         2 => "Confirm the update on the next screen".into(),
-                        3 => platform::update_error(),
+                        3 => {
+                            // the installer's own text is long and would run under the button: a short, readable one
+                            let e = platform::update_error();
+                            if e.contains("INCONSISTENT") || e.contains("INCOMPATIBLE") || e.contains("signatures") {
+                                "Different signing key: uninstall once, then install from GitHub".to_string()
+                            } else {
+                                e.chars().take(60).collect()
+                            }
+                        }
                         4 => "Installed. The app restarts".into(),
                         _ => format!("Version {v} is available"),
                     }
