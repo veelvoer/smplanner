@@ -22,11 +22,13 @@ const RELEASES: &str = "https://github.com/veelvoer/smplanner/releases.atom";
 
 #[derive(Default)]
 struct Update {
-    rx: Option<Receiver<Result<Option<(String, String)>, String>>>,
+    rx: Option<Receiver<Check>>,
     latest: Option<(String, String)>,
     error: Option<String>,
     checked: bool,
 }
+
+type Check = Result<(Option<(String, String)>, Option<(String, String)>), String>;
 
 pub struct App {
     dir: PathBuf,
@@ -172,7 +174,10 @@ impl App {
         let ctx = self.ctx.clone();
         std::thread::spawn(move || {
             let r = match platform::http_get(RELEASES) {
-                Some(feed) => Ok(update::newest_from_atom(&feed, SOURCE, "phone-v", "smplanner-phone").filter(|(v, _)| update::semver(v) > update::semver(VERSION))),
+                Some(feed) => Ok((
+                    update::newest_from_atom(&feed, SOURCE, "phone-v", "smplanner-phone").filter(|(v, _)| update::semver(v) > update::semver(VERSION)),
+                    update::newest_from_atom(&feed, SOURCE, "watch-v", "smplanner-watch"),
+                )),
                 None => Err("Could not reach GitHub. Check the connection and try again.".to_string()),
             };
             let _ = tx.send(r);
@@ -208,7 +213,13 @@ impl App {
                 self.update.rx = None;
                 self.update.checked = true;
                 match r {
-                    Ok(latest) => self.update.latest = latest,
+                    Ok((latest, watch)) => {
+                        self.update.latest = latest;
+                        // the newest watch app is kept here, for the watch to fetch over Bluetooth
+                        if let Some((v, url)) = watch {
+                            platform::watch_apk_fetch(&v, &url);
+                        }
+                    }
                     Err(e) => self.update.error = Some(e),
                 }
             }
@@ -647,6 +658,27 @@ impl App {
                     }
                 });
                 if state == 1 || state == 2 {
+                    ui.ctx().request_repaint_after(Duration::from_millis(250));
+                }
+            });
+            ui::section(ui, "Watch app");
+            ui::card(ui, |ui| {
+                let (st, prog) = platform::watch_apk_status();
+                let have = platform::watch_apk_version();
+                let sub = match st {
+                    1 => format!("Downloading… {prog}%"),
+                    3 => platform::watch_apk_error(),
+                    _ if !have.is_empty() => format!("Version {have} is ready. Open Smart Planner on the watch: Settings > Update from phone"),
+                    _ => "Tap Check to get the newest watch app".to_string(),
+                };
+                ui::row(ui, ic::WATCH, "Update the watch from here", &sub, |ui| {
+                    if st == 1 {
+                        ui::spinner(ui, 22.0);
+                    } else if tap(&ui::button(ui, Kind::Tonal, None, "Check", 0.0)) {
+                        check = true;
+                    }
+                });
+                if st == 1 {
                     ui.ctx().request_repaint_after(Duration::from_millis(250));
                 }
             });

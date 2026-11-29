@@ -282,6 +282,10 @@ fun WatchApp() {
         scope.launch {
             val ok = withContext(Dispatchers.IO) { Link.fetch(c) }
             syncMsg = if (ok) "" else Link.error
+            if (ok) {
+                val v = withContext(Dispatchers.IO) { Link.phoneVersion(c) }
+                Upd.phone = if (v.isNotEmpty() && Face.newer(v, Face.appVersion(c))) v else ""
+            }
             syncing = false
             rev++
         }
@@ -328,6 +332,7 @@ private fun Page(route: Route, env: Env, ls: LazyListState) {
         }
         s.items.forEachIndexed { i, it -> item("i$i") { ItemView(it, env) } }
         if (home) {
+            if (Upd.phone.isNotEmpty()) item("phoneupdate") { val sc = rememberCoroutineScope(); Tile(fill = Look.container, onClick = { if (!Upd.busy) installFromPhone(c, sc) }) { Column { Label("Update ${Upd.phone}", 16, Look.onContainer, FontWeight.Bold, align = TextAlign.Start); Label(if (Upd.busy) "Getting it from the phone…" else "From your phone. Tap to install", 12, Look.onContainer.copy(alpha = 0.8f), align = TextAlign.Start) } } }
             if (faceNeeds) item("face") { Tile(fill = Look.container, onClick = { Face.install(c) }) { Column { Label("Watch face", 16, Look.onContainer, FontWeight.Bold, align = TextAlign.Start); Label(if (Face.version(c) == null) "Tap to install it" else "Tap to update it", 12, Look.onContainer.copy(alpha = 0.8f), align = TextAlign.Start) } } }
             item("settings") { ItemView(Item("card", "Settings", syncLine(env, s.synced), "", "normal", Go("settings")), env) }
         }
@@ -408,9 +413,23 @@ private fun Hero(s: Screen, env: Env) {
 // ───────────────────────── settings ─────────────────────────
 
 private object Upd {
+    /** A newer watch app the phone has ready ("" when none). */
+    var phone by mutableStateOf("")
+    var pnote by mutableStateOf("")
     var note by mutableStateOf("")
     var url by mutableStateOf("")
     var busy by mutableStateOf(false)
+}
+
+/** Fetch the watch app from the phone over Bluetooth and hand it to Android's installer (it asks once on the watch). */
+private fun installFromPhone(c: Context, scope: kotlinx.coroutines.CoroutineScope) {
+    scope.launch {
+        Upd.busy = true
+        val f = withContext(Dispatchers.IO) { Link.pullApk(c) }
+        Upd.busy = false
+        if (f == null) Upd.pnote = Link.error.ifEmpty { "The phone has no update ready" }
+        else be.smplanner.phone.Updater.installFile(c, f, c.packageName)
+    }
 }
 
 private const val REPO = "https://github.com/veelvoer/smplanner"
@@ -455,6 +474,14 @@ private fun Settings(env: Env, ls: LazyListState) {
                         when { state == 1 -> "Working…"; state == 2 -> "Confirm on the watch"; state == 3 -> be.smplanner.phone.Updater.error; faceVer == null -> "Tap to install"; needs -> "Tap to update ($faceVer)"; else -> "Installed ($faceVer). Long-press the face to pick it" },
                         12, Look.Muted, lines = 3, align = TextAlign.Start,
                     )
+                }
+            }
+        }
+        item("phoneupd") {
+            Tile(fill = if (Upd.phone.isNotEmpty()) Look.container else Look.Card, onClick = { if (!Upd.busy) { if (Upd.phone.isNotEmpty()) installFromPhone(c, scope) else scope.launch { Upd.busy = true; val v = withContext(Dispatchers.IO) { Link.phoneVersion(c) }; Upd.busy = false; Upd.phone = if (v.isNotEmpty() && Face.newer(v, Face.appVersion(c))) v else ""; Upd.pnote = if (v.isEmpty()) (Link.error.ifEmpty { "The phone has no watch update" }) else if (Upd.phone.isEmpty()) "Already the newest" else "" } } }) {
+                Column {
+                    Label("Update from phone", 16, Look.Ink, FontWeight.Bold, align = TextAlign.Start)
+                    Label(when { Upd.busy -> "Asking the phone…"; Upd.phone.isNotEmpty() -> "Version ${Upd.phone} is ready. Tap to install"; Upd.pnote.isNotEmpty() -> Upd.pnote; else -> "Tap to ask the phone" }, 12, Look.Muted, lines = 3, align = TextAlign.Start)
                 }
             }
         }

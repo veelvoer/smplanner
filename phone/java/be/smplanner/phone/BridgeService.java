@@ -117,11 +117,29 @@ public class BridgeService extends Service {
                     new Thread(() -> {
                         try {
                             DataInputStream in = new DataInputStream(s.getInputStream());
-                            in.readByte(); // the watch's request
-                            byte[] data = snapshot();
+                            int what = in.readByte(); // the watch's request: 1 the planner, 2 the watch app file, 3 its version
                             DataOutputStream out = new DataOutputStream(s.getOutputStream());
-                            out.writeInt(data.length);
-                            out.write(data);
+                            if (what == 2) {
+                                File apk = new File(getFilesDir(), "watch.apk");
+                                if (!apk.exists()) {
+                                    out.writeInt(0);
+                                } else {
+                                    out.writeInt((int) apk.length());
+                                    try (FileInputStream fin = new FileInputStream(apk)) {
+                                        byte[] buf = new byte[32768];
+                                        int n;
+                                        while ((n = fin.read(buf)) > 0) out.write(buf, 0, n);
+                                    }
+                                }
+                            } else if (what == 3) {
+                                byte[] v = WatchApk.version(getFilesDir()).getBytes("UTF-8");
+                                out.writeInt(v.length);
+                                out.write(v);
+                            } else {
+                                byte[] data = snapshot();
+                                out.writeInt(data.length);
+                                out.write(data);
+                            }
                             out.flush();
                             Thread.sleep(500); // let the bytes leave before closing
                         } catch (Throwable ignored) {

@@ -306,6 +306,24 @@ public class PlannerActivity extends NativeActivity {
         runOnUiThread(() -> startActivity(new Intent(this, LoginActivity.class)));
     }
 
+    /** Keep the newest watch app on the phone for the watch to fetch. */
+    public void watchApkFetch(String version, String url) {
+        WatchApk.fetch(getFilesDir(), version, url);
+    }
+
+    /** [state, progress] of the watch app download. */
+    public int[] watchApkStatus() {
+        return new int[] { WatchApk.state, WatchApk.progress };
+    }
+
+    public String watchApkVersion() {
+        return WatchApk.version(getFilesDir());
+    }
+
+    public String watchApkError() {
+        return WatchApk.error;
+    }
+
     public int[] updateStatus() {
         return new int[] { Updater.state, Updater.progress };
     }

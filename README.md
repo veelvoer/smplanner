@@ -55,6 +55,8 @@ Pair the watch with the phone, switch *Watch* on in the phone settings, open the
 
 ## Updates (as in Oxide Remote)
 
+The phone app also keeps the newest watch app: Settings > Watch app > Check downloads it, and the watch fetches it over Bluetooth (Settings > Update from phone, or the card on Home) and installs it.
+
 `phone/scripts/release.sh` and `watch/scripts/release.sh` build and publish a GitHub release (`phone-vX.Y.Z`,
 `watch-vX.Y.Z`; needs `gh`). The apps read `releases.atom`, compare versions, download the APK and hand it to Android's
 installer (Settings > Updates on the phone, "Check for update" on the watch). Set the repo in `SOURCE`/`RELEASES`

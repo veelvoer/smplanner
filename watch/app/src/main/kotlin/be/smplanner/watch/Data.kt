@@ -69,6 +69,40 @@ object Link {
         }
     } catch (e: SecurityException) { "Allow Bluetooth for this app" }
 
+    /** One request to the phone's app over Bluetooth: its answer, or null. Blocking (a background thread). */
+    @Synchronized
+    private fun ask(c: Context, what: Int, limit: Int): ByteArray? {
+        error = state(c)
+        if (error.isNotEmpty()) return null
+        try {
+            val bt: BluetoothAdapter = (c.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+            for (d in bt.bondedDevices.toList()) {
+                val s = runCatching { d.createRfcommSocketToServiceRecord(UUID.fromString(SERVICE)) }.getOrNull() ?: continue
+                try {
+                    s.connect()
+                    DataOutputStream(s.outputStream).also { it.writeByte(what); it.flush() }
+                    val input = DataInputStream(s.inputStream)
+                    val n = input.readInt()
+                    if (n < 0 || n > limit) continue
+                    return ByteArray(n).also { input.readFully(it) }
+                } catch (e: Exception) {
+                    // not the phone with the planner: the next paired device
+                } finally { runCatching { s.close() } }
+            }
+            error = "Switch Watch on in the phone app"
+        } catch (e: SecurityException) { error = "Allow Bluetooth for this app" }
+        return null
+    }
+
+    /** The version of the watch app the phone has ready ("" when none). */
+    fun phoneVersion(c: Context): String = ask(c, 3, 100)?.toString(Charsets.UTF_8)?.trim().orEmpty()
+
+    /** The watch app file from the phone, saved in the cache; null when the phone has none. */
+    fun pullApk(c: Context): File? {
+        val data = ask(c, 2, 64 * 1024 * 1024)?.takeIf { it.isNotEmpty() } ?: return null
+        return File(c.cacheDir, "phone-update.apk").also { it.writeBytes(data) }
+    }
+
     /** Blocking (a background thread). True when snapshot.json was refreshed. */
     @Synchronized
     fun fetch(c: Context): Boolean {

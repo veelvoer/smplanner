@@ -148,6 +148,40 @@ mod imp {
         .unwrap_or_default()
     }
 
+    /// Keep the newest watch app on the phone, for the watch to fetch over Bluetooth.
+    pub fn watch_apk_fetch(version: &str, url: &str) {
+        call(|env, a| {
+            let (v, u) = (env.new_string(version)?, env.new_string(url)?);
+            env.call_method(a, "watchApkFetch", "(Ljava/lang/String;Ljava/lang/String;)V", &[JValue::Object(&v), JValue::Object(&u)]).map(|_| ())
+        });
+    }
+
+    /// (state, progress): 0 idle, 1 downloading, 2 ready, 3 failed
+    pub fn watch_apk_status() -> (i32, i32) {
+        call(|env, a| {
+            let o = env.call_method(a, "watchApkStatus", "()[I", &[])?.l()?;
+            ints(env, o)
+        })
+        .map(|v| (v.first().copied().unwrap_or(0), v.get(1).copied().unwrap_or(0)))
+        .unwrap_or((0, 0))
+    }
+
+    pub fn watch_apk_version() -> String {
+        call(|env, a| {
+            let o = env.call_method(a, "watchApkVersion", "()Ljava/lang/String;", &[])?.l()?;
+            string(env, o)
+        })
+        .unwrap_or_default()
+    }
+
+    pub fn watch_apk_error() -> String {
+        call(|env, a| {
+            let o = env.call_method(a, "watchApkError", "()Ljava/lang/String;", &[])?.l()?;
+            string(env, o)
+        })
+        .unwrap_or_default()
+    }
+
     pub fn install_update(url: &str) {
         void_str("installUpdate", url)
     }
@@ -215,6 +249,16 @@ mod imp {
     }
     pub fn campus_login() {}
     pub fn http_error() -> String {
+        String::new()
+    }
+    pub fn watch_apk_fetch(_: &str, _: &str) {}
+    pub fn watch_apk_status() -> (i32, i32) {
+        (0, 0)
+    }
+    pub fn watch_apk_version() -> String {
+        String::new()
+    }
+    pub fn watch_apk_error() -> String {
         String::new()
     }
     pub fn install_update(url: &str) {
