@@ -471,7 +471,7 @@ private fun Settings(env: Env, ls: LazyListState) {
                 Column {
                     Label("Watch face", 16, Look.Ink, FontWeight.Bold, align = TextAlign.Start)
                     Label(
-                        when { state == 1 -> "Working…"; state == 2 -> "Confirm on the watch"; state == 3 -> be.smplanner.phone.Updater.error; faceVer == null -> "Tap to install"; needs -> "Tap to update ($faceVer)"; else -> "Installed ($faceVer). Long-press the face to pick it" },
+                        when { state == 1 -> "Working…"; state == 2 -> "Confirm on the watch"; state == 3 -> shortErr(be.smplanner.phone.Updater.error); faceVer == null -> "Tap to install"; needs -> "Tap to update ($faceVer)"; else -> "Installed ($faceVer). Long-press the face to pick it" },
                         12, Look.Muted, lines = 3, align = TextAlign.Start,
                     )
                 }
@@ -499,7 +499,7 @@ private fun Settings(env: Env, ls: LazyListState) {
                 Column {
                     Label("App update", 16, Look.Ink, FontWeight.Bold, align = TextAlign.Start)
                     Label(
-                        when { state == 1 -> "Downloading… ${st % 1000}%"; state == 2 -> "Confirm on the watch"; state == 3 -> be.smplanner.phone.Updater.error; ready -> "${Upd.note} is ready. Tap to install"; Upd.note.isEmpty() -> "Version ${Face.appVersion(c)}. Tap to check"; else -> Upd.note },
+                        when { state == 1 -> "Downloading… ${st % 1000}%"; state == 2 -> "Confirm on the watch"; state == 3 -> shortErr(be.smplanner.phone.Updater.error); ready -> "${Upd.note} is ready. Tap to install"; Upd.note.isEmpty() -> "Version ${Face.appVersion(c)}. Tap to check"; else -> Upd.note },
                         12, Look.Muted, lines = 3, align = TextAlign.Start,
                     )
                 }
@@ -508,6 +508,11 @@ private fun Settings(env: Env, ls: LazyListState) {
         item("about") { Label("Smart Planner ${Face.appVersion(c)}", 11, Look.Muted) }
     }
 }
+
+/** The installer's own text is long: say what it means in a few words. */
+private fun shortErr(e: String) =
+    if (e.contains("INCOMPATIBLE") || e.contains("signatures") || e.contains("INCONSISTENT")) "Different signing key: uninstall the app once, then install the new one"
+    else e.take(70)
 
 /** "version|url" of a newer release, "" when up to date. */
 private fun checkUpdate(c: Context): String {

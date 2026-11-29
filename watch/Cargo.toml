@@ -1,6 +1,6 @@
 [package]
 name = "smplanner-watch"
-version = "0.4.3"
+version = "0.4.4"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Smart Planner for Wear OS: the Rust core behind the watch app's screens and the watch face's data (JNI)"
